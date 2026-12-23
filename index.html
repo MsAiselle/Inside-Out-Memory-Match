@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inside Out Memory Match: Ultimate Edition</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & 4 BACKGROUND THEMES
+       ===================================================================== */
+    :root {
+      --font-display: 'Trebuchet MS', 'Segoe UI', 'Arial Rounded MT Bold', system-ui, sans-serif;
+      --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --text-main: #f8fafc;
+      --text-muted: #d8ccf8;
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-strong: rgba(17, 10, 44, 0.78);
+      --border-soft: rgba(255, 255, 255, 0.18);
+      --accent: #facc15;
+      --accent-text: #1e1b4b;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --orb-border: rgba(255, 255, 255, 0.45);
+      --bg-gradient: radial-gradient(circle at 50% 8%, #3b2280 0%, #1d1247 48%, #0e0724 100%);
+    }
+
+    body[data-theme="headquarters"] {
+      --bg-gradient: radial-gradient(circle at 50% 8%, #3f2488 0%, #1d1247 48%, #0d0622 100%);
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-strong: rgba(18, 10, 46, 0.8);
+      --border-soft: rgba(255, 255, 255, 0.18);
+      --accent: #fde047;
+      --text-muted: #ddd6fe;
+    }
+
+    body[data-theme="space"] {
+      --bg-gradient: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #090d24 55%, #02040f 100%);
+      --surface: rgba(56, 189, 248, 0.07);
+      --surface-strong: rgba(7, 12, 34, 0.85);
+      --border-soft: rgba(125, 211, 252, 0.25);
+      --accent: #38bdf8;
+      --text-muted: #bae6fd;
+    }
+
+    body[data-theme="underwater"] {
+      --bg-gradient: linear-gradient(180deg, #0ea5e9 0%, #0369a1 32%, #0c4a6e 68%, #042f2e 100%);
+      --surface: rgba(255, 255, 255, 0.11);
+      --surface-strong: rgba(6, 52, 74, 0.8);
+      --border-soft: rgba(165, 243, 252, 0.28);
+      --accent: #67e8f9;
+      --text-muted: #cffafe;
+    }
+
+    body[data-theme="dark-projector"] {
+      --bg-gradient: linear-gradient(180deg, #121216 0%, #0a0a0d 100%);
+      --surface: rgba(255, 255, 255, 0.06);
+      --surface-strong: #17171d;
+      --border-soft: rgba(255, 255, 255, 0.34);
+      --accent: #facc15;
+      --orb-border: rgba(255, 255, 255, 0.82);
+      --text-main: #ffffff;
+      --text-muted: #e5e7eb;
+    }
+
+    /* =====================================================================
+       2. RESET, PSEUDO-FULLSCREEN FALLBACK & BASE LAYOUT
+       ===================================================================== */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      color: var(--text-main);
+      background: var(--bg-gradient);
+      overflow-x: hidden;
+    }
+
+    /* Graceful CSS Theater/Fullscreen fallback when browser/iframe blocks native API */
+    body.pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow-y: auto !important;
+      z-index: 9990 !important;
+      background: var(--bg-gradient);
+    }
+
+    h1, h2, h3, .font-display { font-family: var(--font-display); margin: 0; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    #themeBgLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .hq-bokeh {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(36px);
+      opacity: 0.17;
+      animation: floatSlow 16s ease-in-out infinite;
+    }
+    .space-star {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: twinkle 3s ease-in-out infinite alternate;
+    }
+    .space-nebula {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.22;
+    }
+    .water-bubble {
+      position: absolute;
+      bottom: -40px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), rgba(255,255,255,0.05));
+      animation: riseBubble linear infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-28px) scale(1.07); }
+    }
+    @keyframes twinkle {
+      from { opacity: 0.2; transform: scale(0.8); }
+      to { opacity: 0.95; transform: scale(1.25); }
+    }
+    @keyframes riseBubble {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      15% { opacity: 0.65; }
+      85% { opacity: 0.55; }
+      100% { transform: translateY(-112vh) translateX(24px); opacity: 0; }
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 10020;
+    }
+
+    /* Non-intrusive toast */
+    #appToast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10050;
+      background: rgba(15, 10, 35, 0.95);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #appToast.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(10px); }
+
+    /* =====================================================================
+       3. TOP BAR & BUTTONS
+       ===================================================================== */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border-bottom: 1px solid var(--border-soft);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #fde047, #f472b6, #60a5fa, #4ade80, #fb923c, #c084fc, #fde047);
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: clamp(1rem, 1.8vw, 1.28rem); font-weight: 800; line-height: 1.05; }
+    .brand h1 span { color: var(--accent); }
+    .brand-sub { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e1b4b;
+      border-color: #fef08a;
+      box-shadow: 0 6px 20px rgba(250, 204, 21, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #fef08a, #fbbf24); }
+    .btn-danger { background: rgba(225, 29, 72, 0.88); border-color: rgba(253, 164, 175, 0.55); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.96); }
+    .btn-accent { background: rgba(99, 102, 241, 0.82); border-color: rgba(199, 210, 254, 0.45); color: #fff; }
+    .btn-storm { background: linear-gradient(135deg, #a855f7, #ec4899); border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: 1px solid var(--border-soft);
+      background: rgba(0, 0, 0, 0.38);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .badge-cloud { background: rgba(16, 185, 129, 0.25); border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+    .badge-local { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+    .badge-warn { background: rgba(225, 29, 72, 0.85); border-color: #fda4af; color: #fff; animation: pulseWarn 0.6s ease infinite alternate; }
+    @keyframes pulseWarn { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    select.theme-select {
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(15, 10, 35, 0.88);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       4. SETUP SCREEN
+       ===================================================================== */
+    .main-wrap {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel {
+      background: var(--surface-strong);
+      border: 1px solid var(--border-soft);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(12px);
+    }
+
+    .setup-grid { display: grid; grid-template-columns: 1.12fr 1fr; gap: 18px; margin-top: 14px; }
+    @media (max-width: 960px) { .setup-grid { grid-template-columns: 1fr; } }
+
+    .subcard {
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-btn {
+      padding: 7px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active { background: var(--accent); color: #1e1b4b; border-color: #fff; box-shadow: 0 0 12px rgba(250, 204, 21, 0.35); }
+
+    textarea.word-box {
+      width: 100%;
+      min-height: 195px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: rgba(5, 3, 18, 0.75);
+      color: #ffffff;
+      padding: 12px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    textarea.word-box:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.28); }
+
+    .deck-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .deck-bar select, .deck-bar input[type="text"] {
+      flex: 1;
+      min-width: 120px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(5, 3, 18, 0.75);
+      color: #fff;
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .teams-setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 560px) { .teams-setup-grid { grid-template-columns: 1fr; } }
+
+    .team-setup-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      background: rgba(5, 3, 18, 0.6);
+      border: 1px solid var(--border-soft);
+    }
+    .mascot-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mascot-btn:hover { background: rgba(255,255,255,0.24); }
+    .team-color-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #fff; flex-shrink: 0; }
+    .team-setup-row input { width: 100%; min-width: 0; background: transparent; border: none; outline: none; color: #fff; font-weight: 700; font-size: 0.86rem; }
+
+    .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; } }
+    .opt-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+    .opt-field select, .opt-field input[type="number"] {
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(5, 3, 18, 0.78);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-soft);
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-row input { width: 17px; height: 17px; accent-color: #facc15; cursor: pointer; }
+
+    /* =====================================================================
+       5. GAME SCREEN: SCOREBOARD & MEMORY ORB WALL
+       ===================================================================== */
+    #gameScreen { gap: 10px; }
+    .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+
+    .team-card {
+      position: relative;
+      border-radius: 18px;
+      padding: 8px 11px;
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .team-card.active-turn { transform: translateY(-3px) scale(1.03); border-color: #ffffff; border-width: 3px; }
+    .team-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .team-name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .team-mascot { font-size: 1.4rem; line-height: 1; display: inline-block; transition: transform 0.2s ease; }
+    .team-name-text { font-family: var(--font-display); font-size: 0.96rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .team-score { font-family: var(--font-display); font-size: 1.85rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .score-btns { display: flex; gap: 4px; }
+    .score-mini-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(0, 0, 0, 0.22);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .score-mini-btn:hover { background: rgba(0, 0, 0, 0.44); }
+
+    .status-pills { display: flex; gap: 3px; flex-wrap: wrap; }
+    .mini-pill { font-size: 0.62rem; font-weight: 900; padding: 2px 5px; border-radius: 6px; background: rgba(0, 0, 0, 0.34); color: #fff; white-space: nowrap; }
+
+    @keyframes mascotHappy {
+      0%, 100% { transform: scale(1) translateY(0); }
+      25% { transform: scale(1.25) translateY(-8px) rotate(-10deg); }
+      55% { transform: scale(1.18) translateY(-4px) rotate(10deg); }
+      80% { transform: scale(1.22) translateY(-6px); }
+    }
+    @keyframes mascotShock {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      20% { transform: translateX(-6px) rotate(-12deg) scale(0.92); }
+      40% { transform: translateX(6px) rotate(12deg) scale(1.08); }
+      60% { transform: translateX(-5px) rotate(-8deg); }
+      80% { transform: translateX(5px) rotate(8deg); }
+    }
+    @keyframes cardFlashRed {
+      0%, 100% { filter: none; }
+      50% { filter: brightness(1.4) drop-shadow(0 0 18px #ef4444); }
+    }
+    .anim-happy .team-mascot { animation: mascotHappy 0.7s ease; }
+    .anim-shock .team-mascot { animation: mascotShock 0.55s ease; }
+    .anim-shock { animation: cardFlashRed 0.45s ease 2; }
+
+    .turn-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border-soft);
+    }
+    .turn-banner-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+      font-weight: 800;
+    }
+    .turn-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; flex-shrink: 0; }
+    .turn-toast { font-size: 0.85rem; font-weight: 700; color: var(--accent); background: rgba(255, 255, 255, 0.09); padding: 4px 12px; border-radius: 999px; max-width: 100%; }
+
+    .finale-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: #1e1b4b;
+      background: linear-gradient(90deg, #fde047, #fb923c, #fde047);
+      border: 1.5px solid #fff;
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.85);
+      animation: pulseWarn 0.75s ease infinite alternate;
+      white-space: nowrap;
+    }
+
+    .orb-rack {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-radius: 26px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.16);
+      min-height: 360px;
+    }
+
+    .orb-grid {
+      display: grid;
+      gap: clamp(10px, 1.6vw, 20px);
+      width: 100%;
+      max-width: 980px;
+      align-items: center;
+      justify-items: center;
+      transition: transform 0.6s ease;
+    }
+
+    .storm-active .memory-orb:not(.orb-cleared) { animation: stormSwirl 0.9s ease-in-out infinite alternate !important; }
+    @keyframes stormSwirl {
+      0% { transform: scale(0.86) rotate(-18deg) translate(-8px, 6px); filter: hue-rotate(0deg) brightness(1.15); }
+      50% { transform: scale(1.06) rotate(12deg) translate(10px, -8px); filter: hue-rotate(90deg) brightness(1.3); }
+      100% { transform: scale(0.9) rotate(-10deg) translate(-4px, -6px); filter: hue-rotate(180deg) brightness(1.2); }
+    }
+
+    .memory-orb {
+      position: relative;
+      width: 100%;
+      max-width: 165px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2.5px solid var(--orb-border);
+      padding: 14% 12%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease, box-shadow 0.28s ease;
+      background: radial-gradient(circle at 30% 24%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.28) 18%, rgba(210,218,255,0.24) 48%, rgba(110,108,168,0.44) 80%, rgba(48,40,95,0.65) 100%);
+      box-shadow: inset -10px -14px 22px rgba(20, 10, 50, 0.5), inset 6px 8px 18px rgba(255, 255, 255, 0.55), 0 10px 22px rgba(0, 0, 0, 0.44);
+    }
+
+    body[data-theme="dark-projector"] .memory-orb:not(.orb-revealed) {
+      background: radial-gradient(circle at 30% 24%, #4b5563 0%, #27272a 48%, #111115 100%);
+      box-shadow: inset 0 0 18px rgba(255,255,255,0.16), 0 0 16px rgba(250,204,21,0.18), 0 10px 20px rgba(0,0,0,0.7);
+    }
+
+    .memory-orb::before {
+      content: '';
+      position: absolute;
+      top: 8%;
+      left: 16%;
+      width: 44%;
+      height: 22%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0) 100%);
+      transform: rotate(-24deg);
+      pointer-events: none;
+    }
+
+    .memory-orb:hover:not(.orb-cleared):not(.orb-disabled) {
+      transform: scale(1.06) translateY(-3px);
+      box-shadow: inset -10px -14px 22px rgba(20, 10, 50, 0.35), inset 6px 8px 18px rgba(255, 255, 255, 0.7), 0 14px 28px rgba(0, 0, 0, 0.52), 0 0 26px rgba(250, 204, 21, 0.45);
+    }
+    .memory-orb:active:not(.orb-cleared):not(.orb-disabled) { transform: scale(0.95); }
+
+    .orb-hotkey {
+      position: absolute;
+      top: 7%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.6rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .orb-tts-btn {
+      position: absolute;
+      bottom: 6%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.55);
+      background: rgba(0, 0, 0, 0.48);
+      color: #fff;
+      font-size: 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .orb-tts-btn:hover { background: rgba(0, 0, 0, 0.82); transform: translateX(-50%) scale(1.16); }
+
+    /* STRICT WHOLE-WORD READABILITY RULE */
+    .orb-text {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-display);
+      font-weight: 800;
+      line-height: 1.16;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.72);
+      word-break: normal;
+      overflow-wrap: break-word;
+      hyphens: none;
+      white-space: normal;
+      max-width: 100%;
+    }
+
+    .orb-img-emoji { position: relative; z-index: 2; font-size: clamp(1.9rem, 3.8vw, 3.1rem); line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45)); }
+    .orb-img-photo { position: relative; z-index: 2; width: 56%; height: 52%; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255,255,255,0.8); box-shadow: 0 4px 10px rgba(0,0,0,0.4); margin-bottom: 3px; }
+    .orb-img-photo.only { width: 68%; height: 68%; border-radius: 50%; margin-bottom: 0; }
+
+    .orb-badge { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .orb-pts { font-family: var(--font-display); font-size: clamp(1.4rem, 2.8vw, 2.3rem); font-weight: 900; line-height: 1; }
+    .orb-emo-name { font-size: clamp(0.6rem, 0.95vw, 0.76rem); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+    .orb-color-joy     { background: radial-gradient(circle at 30% 24%, #fef9c3 0%, #fde047 34%, #eab308 74%, #a16207 100%); border-color: #fef08a; box-shadow: 0 0 32px rgba(250,204,21,0.85); color: #1e1b4b; }
+    .orb-color-sadness { background: radial-gradient(circle at 30% 24%, #dbeafe 0%, #60a5fa 34%, #2563eb 74%, #1e3a8a 100%); border-color: #93c5fd; box-shadow: 0 0 32px rgba(59,130,246,0.85); color: #fff; }
+    .orb-color-anger   { background: radial-gradient(circle at 30% 24%, #fee2e2 0%, #f87171 34%, #dc2626 74%, #7f1d1d 100%); border-color: #fca5a5; box-shadow: 0 0 32px rgba(239,68,68,0.85); color: #fff; }
+    .orb-color-disgust { background: radial-gradient(circle at 30% 24%, #dcfce7 0%, #4ade80 34%, #16a34a 74%, #14532d 100%); border-color: #86efac; box-shadow: 0 0 32px rgba(34,197,94,0.85); color: #052e16; }
+    .orb-color-fear    { background: radial-gradient(circle at 30% 24%, #f3e8ff 0%, #c084fc 34%, #9333ea 74%, #581c87 100%); border-color: #d8b4fe; box-shadow: 0 0 32px rgba(168,85,247,0.85); color: #fff; }
+    .orb-color-anxiety { background: radial-gradient(circle at 30% 24%, #ffedd5 0%, #fb923c 34%, #ea580c 74%, #7c2d12 100%); border-color: #fdba74; box-shadow: 0 0 32px rgba(249,115,22,0.85); color: #fff; }
+    .orb-color-ennui   { background: radial-gradient(circle at 30% 24%, #e0e7ff 0%, #818cf8 34%, #4f46e5 74%, #312e81 100%); border-color: #a5b4fc; box-shadow: 0 0 32px rgba(99,102,241,0.85); color: #fff; }
+    .orb-color-mystery {
+      background: conic-gradient(from 0deg, #fde047, #f472b6, #60a5fa, #4ade80, #fb923c, #c084fc, #fde047);
+      border-color: #ffffff;
+      box-shadow: 0 0 40px rgba(253,224,71,0.95), 0 0 60px rgba(236,72,153,0.6);
+      animation: mysteryGlow 1.1s ease-in-out infinite alternate;
+      color: #fff;
+    }
+    .orb-color-decoy {
+      background: radial-gradient(circle at 30% 24%, #e2e8f0 0%, #94a3b8 38%, #475569 78%, #1e293b 100%);
+      border-color: #cbd5e1;
+      box-shadow: 0 0 28px rgba(148,163,184,0.8);
+      color: #f8fafc;
+    }
+    .orb-color-trap {
+      background: radial-gradient(circle at 30% 24%, #fecaca 0%, #ef4444 35%, #991b1b 78%, #450a0a 100%);
+      border-color: #fca5a5;
+      box-shadow: 0 0 34px rgba(239,68,68,0.95);
+      color: #ffffff;
+    }
+    @keyframes mysteryGlow { from { filter: brightness(1); transform: scale(1.03); } to { filter: brightness(1.25) saturate(1.3); transform: scale(1.08); } }
+
+    .orb-revealed { transform: scale(1.05); }
+    .orb-cleared { opacity: 0; transform: scale(0.35); pointer-events: none; }
+    .orb-disabled { cursor: default; }
+
+    @keyframes orbShake {
+      0%, 100% { transform: scale(1.04) translateX(0); }
+      20% { transform: scale(1.04) translateX(-8px); }
+      40% { transform: scale(1.04) translateX(8px); }
+      60% { transform: scale(1.04) translateX(-6px); }
+      80% { transform: scale(1.04) translateX(6px); }
+    }
+    .orb-shake { animation: orbShake 0.42s ease; }
+
+    .bottom-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 4px; }
+
+    /* =====================================================================
+       6. MODALS, DIE ROLLER & PODIUM
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(6, 3, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #2b1a63 0%, #160d35 100%);
+      border: 2px solid rgba(255,255,255,0.26);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.72);
+      padding: 24px;
+      text-align: center;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      word-break: normal;
+      overflow-wrap: break-word;
+      hyphens: none;
+    }
+    .modal-card.wide { max-width: 720px; text-align: left; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.86) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+    .die-face {
+      width: 92px;
+      height: 92px;
+      margin: 10px auto;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff 0%, #dbeafe 100%);
+      color: #1e1b4b;
+      font-family: var(--font-display);
+      font-size: 3rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.45), inset 0 -6px 10px rgba(0,0,0,0.14);
+    }
+    .die-rolling { animation: dieSpin 0.14s linear infinite; }
+    @keyframes dieSpin {
+      0% { transform: rotate(-16deg) scale(1.06); }
+      50% { transform: rotate(16deg) scale(0.94); }
+      100% { transform: rotate(-16deg) scale(1.06); }
+    }
+
+    .podium-wrap { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 16px; min-height: 195px; }
+    .podium-col { flex: 1; max-width: 150px; display: flex; flex-direction: column; align-items: center; }
+    .podium-mascot { font-size: 2.2rem; margin-bottom: 4px; animation: mascotHappy 1.2s ease infinite; }
+    .podium-name { font-family: var(--font-display); font-size: 0.92rem; font-weight: 800; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .podium-block {
+      width: 100%;
+      border-radius: 16px 16px 6px 6px;
+      border: 2px solid rgba(255,255,255,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10px 6px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+    }
+    .podium-1 { height: 128px; }
+    .podium-2 { height: 96px; }
+    .podium-3 { height: 72px; }
+
+    .visual-row { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.32); border: 1px solid var(--border-soft); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+    .visual-preview { width: 44px; height: 44px; border-radius: 10px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; overflow: hidden; flex-shrink: 0; }
+    .visual-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+    .kbd { display: inline-block; padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); font-family: monospace; font-weight: 700; font-size: 0.85rem; color: var(--accent); }
+  </style>
+</head>
+<body data-theme="headquarters">
+
+  <div id="themeBgLayer"></div>
+  <canvas id="confettiCanvas"></canvas>
+  <div id="appToast" class="hidden"></div>
+
+  <!-- ==================== TOP UTILITY BAR ==================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb">✨</div>
+      <div>
+        <h1>Inside Out <span>Memory Match</span></h1>
+        <div class="brand-sub">Ultimate Classroom Edition • GitHub Pages &amp; Firebase Ready</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <span id="cloudStatusBadge" class="badge badge-local" title="Click Cloud Settings to connect Firebase">💾 Local Mode</span>
+      <button id="cloudSettingsBtn" type="button" class="btn" title="Cloud Settings (Firebase)">☁️ Cloud</button>
+
+      <span id="roundBadge" class="badge hidden">Round 1</span>
+      <span id="gameTimerBadge" class="badge hidden">10:00</span>
+      <span id="turnTimerBadge" class="badge hidden">⏱ 20s</span>
+
+      <button id="stormBtn" type="button" class="btn btn-storm hidden" title="Shuffle remaining orbs (S)">🌪 Storm</button>
+      <button id="undoBtn" type="button" class="btn hidden" title="Undo last move (U / Ctrl+Z)" disabled>↩ Undo</button>
+
+      <select id="themeSelect" class="theme-select" title="Switch Background Theme (T to cycle)">
+        <option value="headquarters">🎨 Headquarters</option>
+        <option value="space">🌌 Space / Galaxy</option>
+        <option value="underwater">🐠 Underwater</option>
+        <option value="dark-projector">🖥️ Dark Projector</option>
+      </select>
+
+      <button id="soundBtn" type="button" class="btn" title="Mute / Unmute Sound (M)"><span id="soundIcon">🔊</span></button>
+      <button id="ttsBtn" type="button" class="btn" title="Auto Read-Aloud (TTS)"><span id="ttsIcon">🗣️</span></button>
+      <button id="helpBtn" type="button" class="btn" title="Keyboard Shortcuts (?)">?</button>
+      <button id="fullscreenBtn" type="button" class="btn btn-accent" title="Toggle Fullscreen (F)">⛶ Fullscreen</button>
+      <button id="stopGameBtn" type="button" class="btn btn-danger hidden">🏆 Stop Game</button>
+    </div>
+  </header>
+
+  <!-- ==================== SETUP SCREEN ==================== -->
+  <main id="setupScreen" class="main-wrap">
+    <div class="panel">
+      <div style="text-align:center;">
+        <h2 style="font-size:clamp(1.5rem, 3vw, 2.2rem); color:#fff;">Build Your Memory Wall</h2>
+        <p style="margin:6px 0 0; color:var(--text-muted); font-size:0.92rem;">
+          Text, Q↔A pairs, emojis &amp; local images • 3-Orb Finale • Firebase Cloud + LocalStorage dual sync
+        </p>
+      </div>
+
+      <div class="setup-grid">
+        <!-- LEFT COLUMN: Content Mode & Words / Decks -->
+        <section class="subcard">
+          <div class="section-title">
+            <span>1. Content Mode &amp; Deck</span>
+            <span id="itemCountBadge" class="badge">8 pairs</span>
+          </div>
+
+          <div class="segmented" id="modeSelector">
+            <button type="button" class="seg-btn active" data-mode="standard">Text Only</button>
+            <button type="button" class="seg-btn" data-mode="qa">True Pair (Q ↔ A)</button>
+            <button type="button" class="seg-btn" data-mode="img-text">Image + Text</button>
+            <button type="button" class="seg-btn" data-mode="img-only">Image Only</button>
+          </div>
+
+          <p id="modeHint" style="margin:0; font-size:0.78rem; color:var(--text-muted);">
+            One word, phrase, or sentence per line. Matching orbs share a hidden emotion color underneath!
+          </p>
+
+          <textarea id="wordsInput" class="word-box" placeholder="Enter one item per line..."></textarea>
+
+          <div id="visualBuilderBar" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <button id="openVisualBuilderBtn" type="button" class="btn btn-accent" style="flex:1;">
+              🖼️ Open Visual Pair Builder (Emojis / Images)
+            </button>
+          </div>
+
+          <!-- Save & Load Decks (Firebase + LocalStorage) -->
+          <div style="border-top:1px solid var(--border-soft); padding-top:10px; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.78rem; font-weight:800; color:var(--text-muted);">Saved Word Decks</span>
+              <span id="deckSyncHint" style="font-size:0.7rem; color:var(--accent); font-weight:700;">Local Storage</span>
+            </div>
+            <div class="deck-bar">
+              <select id="savedDecksSelect"><option value="">-- Load Saved Deck --</option></select>
+              <button id="loadDeckBtn" type="button" class="btn">Load</button>
+              <button id="deleteDeckBtn" type="button" class="btn btn-danger" title="Delete selected deck">🗑</button>
+            </div>
+            <div class="deck-bar">
+              <input id="deckNameInput" type="text" placeholder="Deck name (e.g., Unit 3 Feelings)" maxlength="40" />
+              <button id="saveDeckBtn" type="button" class="btn btn-primary">💾 Save</button>
+              <button id="exportJsonBtn" type="button" class="btn" title="Export as JSON">⬇ JSON</button>
+              <label class="btn" style="cursor:pointer;" title="Import JSON deck">
+                ⬆ Import
+                <input id="importJsonInput" type="file" accept=".json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Teams, Mascots & Options -->
+        <section class="subcard" style="justify-content:space-between;">
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="section-title">
+              <span>2. Teams &amp; Mascots (2–6)</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button id="decTeamBtn" type="button" class="btn" style="padding:4px 10px;">−</button>
+                <span id="teamCountDisplay" style="min-width:22px; text-align:center; font-size:1.1rem; color:#fff;">4</span>
+                <button id="incTeamBtn" type="button" class="btn" style="padding:4px 10px;">+</button>
+              </div>
+            </div>
+
+            <div id="teamInputsGrid" class="teams-setup-grid"></div>
+            <div style="font-size:0.72rem; color:var(--text-muted);">
+              Tip: Click any team's emoji mascot button to cycle through Inside Out emotion avatars!
+            </div>
+
+            <div class="section-title" style="margin-top:4px;"><span>3. Game Options</span></div>
+
+            <div class="options-grid">
+              <label class="opt-field">
+                Game Timer
+                <select id="gameTimerSelect">
+                  <option value="0">Off (Unlimited)</option>
+                  <option value="300">5 Minutes</option>
+                  <option value="600">10 Minutes</option>
+                  <option value="900">15 Minutes</option>
+                  <option value="1200">20 Minutes</option>
+                  <option value="custom">Custom Minutes...</option>
+                </select>
+              </label>
+              <label class="opt-field" id="customTimerWrap" style="display:none;">
+                Custom Minutes
+                <input id="customTimerInput" type="number" min="1" max="90" value="8" />
+              </label>
+              <label class="opt-field">
+                Per-Turn Timer
+                <select id="turnTimerSelect">
+                  <option value="0">Off</option>
+                  <option value="15">15 Seconds</option>
+                  <option value="20" selected>20 Seconds</option>
+                  <option value="30">30 Seconds</option>
+                  <option value="45">45 Seconds</option>
+                  <option value="60">60 Seconds</option>
+                </select>
+              </label>
+              <label class="opt-field">
+                🔥 3-Orb Finale Mode
+                <select id="finaleModeSelect">
+                  <option value="decoy" selected>Harmless Decoy (Default)</option>
+                  <option value="trap">Sneaky Trap (−2 pts / Skip)</option>
+                  <option value="off">Off (Even Pairs Only)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="options-grid">
+              <label class="toggle-row"><span>🌈 Mystery Core Orbs</span><input type="checkbox" id="optMystery" checked /></label>
+              <label class="toggle-row"><span>🌪 Auto Emotion Storm</span><input type="checkbox" id="optStorm" checked /></label>
+              <label class="toggle-row"><span>🔥 +1 Streak Bonus</span><input type="checkbox" id="optStreakPt" checked /></label>
+              <label class="toggle-row"><span>🔁 Go Again on Streak</span><input type="checkbox" id="optStreakTurn" /></label>
+              <label class="toggle-row"><span>🗣️ Auto Read-Aloud (TTS)</span><input type="checkbox" id="optAutoTts" /></label>
+              <label class="toggle-row"><span>⌨ Show 1–9 Hotkeys</span><input type="checkbox" id="optHotkeys" checked /></label>
+            </div>
+          </div>
+
+          <button id="startGameBtn" type="button" class="btn btn-primary" style="width:100%; padding:14px; font-size:1.25rem; border-radius:18px; margin-top:10px;">
+            🚀 Start Game!
+          </button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <main id="gameScreen" class="main-wrap hidden">
+    <section id="scoreboard" class="scoreboard"></section>
+
+    <div class="turn-banner">
+      <div class="turn-banner-left">
+        <span id="turnDot" class="turn-dot"></span>
+        <span id="turnBannerText">Team 1's Turn</span>
+        <span id="finaleBadge" class="finale-badge hidden">🔥 3-Orb Finale! Mismatch = Shuffle!</span>
+      </div>
+      <div id="turnToast" class="turn-toast">Pick 2 Memory Orbs!</div>
+    </div>
+
+    <section id="orbRack" class="orb-rack">
+      <div id="orbGrid" class="orb-grid"></div>
+    </section>
+
+    <div class="bottom-bar">
+      <button id="backToSetupBtn" type="button" class="btn">⚙ Edit Words / Teams</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="nextTurnBtn" type="button" class="btn">⏭ Next Turn</button>
+        <button id="freshWallBtn" type="button" class="btn btn-accent">🔄 Fresh Wall</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== IN-PAGE MODAL OVERLAY ==================== -->
+  <div id="modalOverlay" class="modal-backdrop hidden">
+    <div id="modalCard" class="modal-card"></div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT (MODULE FOR FIREBASE v10) ==================== -->
+  <script type="module">
+    /* =====================================================================
+       0. OPTIONAL HARDCODED FIREBASE CONFIG (FOR GITHUB PAGES HOSTING)
+          Paste your Firebase project keys here, OR leave empty and paste
+          them at runtime via the "☁️ Cloud" button in the top bar!
+       ===================================================================== */
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyABjRGRg0-2FZLh4T4ituLKlU1e88HQeZE",
+  authDomain: "inside-out-game.firebaseapp.com",
+  projectId: "inside-out-game",
+  storageBucket: "inside-out-game.firebasestorage.app",
+  messagingSenderId: "1066828958301",
+  appId: "1:1066828958301:web:46399a927812a55a451bb4"
+    };
+
+    const STORAGE_KEY_DECKS = 'inside_out_memory_ultimate_decks_v2';
+    const STORAGE_KEY_FB_CONFIG = 'inside_out_firebase_config_v1';
+    const STORAGE_KEY_HISTORY = 'inside_out_memory_history_v1';
+
+    let fbApp = null;
+    let fbDb = null;
+    let fbMod = null;
+    let isCloudConnected = false;
+
+    /* =====================================================================
+       1. CONSTANTS & SAMPLE DATA
+       ===================================================================== */
+    const SAMPLE_STANDARD = [
+      'joy', 'sadness', 'anger', 'disgust',
+      'fear', 'anxiety', 'core memory', 'headquarters',
+      'I feel happy today!', 'Take a deep breath.', 'Good morning, class!', 'You can do it!'
+    ];
+
+    const SAMPLE_QA = [
+      'Joy | Golden happy emotion',
+      'Sadness | Blue quiet emotion',
+      'Anger | Red fiery emotion',
+      'Disgust | Green picky emotion',
+      'Fear | Purple cautious emotion',
+      'Anxiety | Orange worried emotion',
+      '7 × 8 | 56',
+      'Capital of Japan | Tokyo'
+    ];
+
+    const SAMPLE_VISUAL = [
+      { label: 'Happy',     img: '😄', isEmoji: true },
+      { label: 'Sad',       img: '😢', isEmoji: true },
+      { label: 'Angry',     img: '😡', isEmoji: true },
+      { label: 'Surprised', img: '😲', isEmoji: true },
+      { label: 'Rainbow',   img: '🌈', isEmoji: true },
+      { label: 'Star',      img: '⭐', isEmoji: true },
+      { label: 'Rocket',    img: '🚀', isEmoji: true },
+      { label: 'Trophy',    img: '🏆', isEmoji: true }
+    ];
+
+    const THEME_ORDER = ['headquarters', 'space', 'underwater', 'dark-projector'];
+    const MASCOT_OPTIONS = ['😄', '😢', '😡', '😱', '🤢', '😰', '😴', '🤩', '🦄', '🐉', '🚀', '⚡'];
+
+    const TEAM_PALETTES = [
+      { hex: '#facc15', text: '#1e1b4b', ring: 'rgba(250,204,21,0.6)', bg: 'linear-gradient(135deg,#fef08a,#eab308)' },
+      { hex: '#3b82f6', text: '#ffffff', ring: 'rgba(59,130,246,0.6)', bg: 'linear-gradient(135deg,#60a5fa,#2563eb)' },
+      { hex: '#ef4444', text: '#ffffff', ring: 'rgba(239,68,68,0.6)',  bg: 'linear-gradient(135deg,#f87171,#dc2626)' },
+      { hex: '#22c55e', text: '#052e16', ring: 'rgba(34,197,94,0.6)',  bg: 'linear-gradient(135deg,#4ade80,#16a34a)' },
+      { hex: '#a855f7', text: '#ffffff', ring: 'rgba(168,85,247,0.6)', bg: 'linear-gradient(135deg,#c084fc,#7e22ce)' },
+      { hex: '#f97316', text: '#ffffff', ring: 'rgba(249,115,22,0.6)', bg: 'linear-gradient(135deg,#fb923c,#c2410c)' }
+    ];
+
+    const ORB_EMOTIONS = [
+      { id: 'joy',     name: 'Joy',     pts: 5, css: 'orb-color-joy' },
+      { id: 'sadness', name: 'Sadness', pts: 3, css: 'orb-color-sadness' },
+      { id: 'anger',   name: 'Anger',   pts: 3, css: 'orb-color-anger' },
+      { id: 'disgust', name: 'Disgust', pts: 2, css: 'orb-color-disgust' },
+      { id: 'fear',    name: 'Fear',    pts: 2, css: 'orb-color-fear' },
+      { id: 'anxiety', name: 'Anxiety', pts: 1, css: 'orb-color-anxiety' },
+      { id: 'ennui',   name: 'Ennui',   pts: 1, css: 'orb-color-ennui' }
+    ];
+
+    const CORE_POWERS = [
+      { id: 'joy_double',   emotion: 'Joy',     icon: '😄', color: '#fde047', title: 'Joy: Double Your Points!',       desc: 'Pure happiness! This team’s score is multiplied by 2!', kind: 'good' },
+      { id: 'anger_steal',  emotion: 'Anger',   icon: '😡', color: '#f87171', title: 'Anger: Steal Points!',           desc: 'Roll a die and steal that many points from another team!', kind: 'bad', needsDie: true, needsTarget: true },
+      { id: 'sad_halve',    emotion: 'Sadness', icon: '😢', color: '#60a5fa', title: 'Sadness: Halve Your Points!',    desc: 'Oh no! This team’s score is cut in half (rounded down).', kind: 'bad' },
+      { id: 'fear_swap',    emotion: 'Fear',    icon: '😱', color: '#c084fc', title: 'Fear: Random Score Swap!',       desc: 'Surprise! Swap total scores with a random other team!', kind: 'chaos' },
+      { id: 'disgust_skip', emotion: 'Disgust', icon: '🤢', color: '#4ade80', title: 'Disgust: Skip Next Turn!',       desc: 'This team must sit out and skip their very next turn.', kind: 'bad' },
+      { id: 'anxiety_die',  emotion: 'Anxiety', icon: '😰', color: '#fb923c', title: 'Anxiety: High-Stakes Die Roll!', desc: 'Even = DOUBLE points!  Odd = HALVE points!', kind: 'chaos', needsDie: true },
+      { id: 'extra_turn',   emotion: 'Joy',     icon: '⚡', color: '#fde047', title: 'Bonus: Choose 2× Next Turn!',    desc: 'This team gets a bonus extra turn next time!', kind: 'good' },
+      { id: 'give_die',     emotion: 'Sadness', icon: '🎁', color: '#93c5fd', title: 'Share: Give Die-Roll Points!',   desc: 'Roll a die and give that many points to another team!', kind: 'bad', needsDie: true, needsTarget: true }
+    ];
+
+    /* =====================================================================
+       2. STATE
+       ===================================================================== */
+    const state = {
+      mode: 'standard',
+      theme: 'headquarters',
+      visualItems: JSON.parse(JSON.stringify(SAMPLE_VISUAL)),
+      teamCount: 4,
+      teamMascots: ['😄', '😢', '😡', '🤢', '😱', '😰'],
+      teams: [],
+      currentTurn: 0,
+      round: 1,
+      orbs: [],
+      flipped: [],
+      lockBoard: false,
+      undoStack: [],
+      stormUsedThisRound: false,
+      isSuddenDeath: false,
+      suddenDeathTeams: [],
+      soundOn: true,
+      autoTts: false,
+      showHotkeys: true,
+      includeMystery: true,
+      finaleMode: 'decoy',
+      autoStorm: true,
+      streakBonusPt: true,
+      streakGoAgain: false,
+      gameTimerTotal: 0,
+      gameTimerLeft: 0,
+      turnTimerTotal: 20,
+      turnTimerLeft: 20,
+      gameTimerIv: null,
+      turnTimerIv: null,
+      wordQueue: [],
+      cachedDecks: {}
+    };
+
+    /* =====================================================================
+       3. DOM HELPERS, NON-INTRUSIVE TOAST & MODAL SYSTEM
+       ===================================================================== */
+    const $ = id => document.getElementById(id);
+    const setupScreen = $('setupScreen');
+    const gameScreen = $('gameScreen');
+    const wordsInput = $('wordsInput');
+    const orbGridEl = $('orbGrid');
+    const orbRackEl = $('orbRack');
+    const scoreboardEl = $('scoreboard');
+    const modalOverlay = $('modalOverlay');
+    const modalCard = $('modalCard');
+
+    let toastTimer = null;
+    function showToast(msg, ms = 2800) {
+      const el = $('appToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function openModal(html, wide = false) {
+      modalCard.className = wide ? 'modal-card wide' : 'modal-card';
+      modalCard.innerHTML = html;
+      modalOverlay.classList.remove('hidden');
+    }
+    function closeModal() {
+      modalOverlay.classList.add('hidden');
+      modalCard.innerHTML = '';
+    }
+    function alertModal(title, msg) {
+      openModal(`
+        <h3 style="color:var(--accent); font-size:1.6rem; margin-bottom:10px;">${esc(title)}</h3>
+        <p style="color:var(--text-muted); line-height:1.5; margin-bottom:20px;">${esc(msg)}</p>
+        <button id="mOkBtn" type="button" class="btn btn-primary" style="padding:10px 28px; font-size:1rem;">OK</button>
+      `);
+      $('mOkBtn').addEventListener('click', closeModal);
+    }
+
+    /* =====================================================================
+       4. RELIABLE FULLSCREEN MODE (WITH PSEUDO-FULLSCREEN FALLBACK)
+       ===================================================================== */
+    function isNativeFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+    function updateFullscreenBtnLabel() {
+      const active = isNativeFullscreen() || document.body.classList.contains('pseudo-fullscreen');
+      $('fullscreenBtn').innerHTML = active ? '✕ Exit Full' : '⛶ Fullscreen';
+    }
+    async function toggleFullscreen() {
+      const el = document.documentElement;
+      const inPseudo = document.body.classList.contains('pseudo-fullscreen');
+
+      if (isNativeFullscreen()) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+          else if (document.msExitFullscreen) await document.msExitFullscreen();
+        } catch (e) {}
+        document.body.classList.remove('pseudo-fullscreen');
+        updateFullscreenBtnLabel();
+        return;
+      }
+
+      if (inPseudo) {
+        document.body.classList.remove('pseudo-fullscreen');
+        updateFullscreenBtnLabel();
+        return;
+      }
+
+      try {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+        else throw new Error('Fullscreen API unavailable');
+      } catch (err) {
+        document.body.classList.add('pseudo-fullscreen');
+        showToast('⛶ Theater Fullscreen enabled (browser/iframe blocked native fullscreen).', 3200);
+      }
+      updateFullscreenBtnLabel();
+    }
+    document.addEventListener('fullscreenchange', updateFullscreenBtnLabel);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenBtnLabel);
+
+    /* =====================================================================
+       5. FIREBASE v10 MODULAR SDK + LOCALSTORAGE DUAL PERSISTENCE
+       ===================================================================== */
+    function getStoredFirebaseConfig() {
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FB_CONFIG);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.apiKey && parsed.projectId) ? parsed : null;
+      } catch { return null; }
+    }
+
+    function updateCloudBadge() {
+      const badge = $('cloudStatusBadge');
+      const hint = $('deckSyncHint');
+      if (isCloudConnected) {
+        badge.className = 'badge badge-cloud';
+        badge.textContent = '☁️ Firebase Connected';
+        hint.textContent = 'Synced to Firebase + Local';
+      } else {
+        badge.className = 'badge badge-local';
+        badge.textContent = '💾 Local Mode';
+        hint.textContent = 'Local Storage';
+      }
+    }
+
+    async function initFirebaseIfConfigured() {
+      const cfg = getStoredFirebaseConfig();
+      if (!cfg) {
+        isCloudConnected = false;
+        updateCloudBadge();
+        return false;
+      }
+      try {
+        const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        fbMod = fsMod;
+        fbApp = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(cfg);
+        fbDb = fsMod.getFirestore(fbApp);
+        isCloudConnected = true;
+        updateCloudBadge();
+        await syncDecksFromCloud();
+        return true;
+      } catch (err) {
+        console.warn('Firebase connection failed, using localStorage fallback:', err);
+        isCloudConnected = false;
+        updateCloudBadge();
+        return false;
+      }
+    }
+
+    function getLocalDecks() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_DECKS) || '{}'); } catch { return {}; }
+    }
+    function setLocalDecks(obj) {
+      try { localStorage.setItem(STORAGE_KEY_DECKS, JSON.stringify(obj)); } catch {}
+    }
+
+    async function syncDecksFromCloud() {
+      const local = getLocalDecks();
+      if (!isCloudConnected || !fbDb || !fbMod) {
+        state.cachedDecks = local;
+        refreshDecksDropdown();
+        return;
+      }
+      try {
+        const snap = await fbMod.getDocs(fbMod.collection(fbDb, 'inside_out_decks'));
+        const merged = { ...local };
+        snap.forEach(docSnap => {
+          const d = docSnap.data();
+          if (d && d.name) merged[d.name] = d;
+        });
+        state.cachedDecks = merged;
+        setLocalDecks(merged);
+        refreshDecksDropdown();
+      } catch (e) {
+        state.cachedDecks = local;
+        refreshDecksDropdown();
+      }
+    }
+
+    async function saveDeckData(name, deckObj) {
+      const local = getLocalDecks();
+      local[name] = { ...deckObj, name, updatedAt: Date.now() };
+      setLocalDecks(local);
+      state.cachedDecks = local;
+      refreshDecksDropdown();
+
+      if (isCloudConnected && fbDb && fbMod) {
+        try {
+          const safeId = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').slice(0, 60) || ('deck_' + Date.now());
+          await fbMod.setDoc(fbMod.doc(fbDb, 'inside_out_decks', safeId), { ...local[name] });
+          showToast(`☁️ Saved "${name}" to Firebase + Local!`);
+          return;
+        } catch (e) {
+          showToast(`💾 Saved locally (Firebase write failed).`);
+          return;
+        }
+      }
+      showToast(`💾 Saved "${name}" locally.`);
+    }
+
+    async function deleteDeckData(name) {
+      const local = getLocalDecks();
+      delete local[name];
+      setLocalDecks(local);
+      state.cachedDecks = local;
+      refreshDecksDropdown();
+
+      if (isCloudConnected && fbDb && fbMod) {
+        try {
+          const safeId = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '_').slice(0, 60);
+          await fbMod.deleteDoc(fbMod.doc(fbDb, 'inside_out_decks', safeId));
+        } catch (e) {}
+      }
+    }
+
+    async function saveGameHistory(winner, sortedTeams) {
+      const entry = {
+        date: new Date().toISOString(),
+        mode: state.mode,
+        rounds: state.round,
+        winner: winner.name,
+        winnerScore: winner.score,
+        standings: sortedTeams.map(t => ({ name: t.name, mascot: t.mascot, score: t.score }))
+      };
+      try {
+        const hist = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        hist.unshift(entry);
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(hist.slice(0, 20)));
+      } catch {}
+      if (isCloudConnected && fbDb && fbMod) {
+        try {
+          await fbMod.addDoc(fbMod.collection(fbDb, 'inside_out_history'), entry);
+        } catch (e) {}
+      }
+    }
+
+    function openCloudSettingsModal() {
+      const currentRaw = localStorage.getItem(STORAGE_KEY_FB_CONFIG) || '';
+      openModal(`
+        <h3 style="color:var(--accent); font-size:1.55rem; margin-bottom:6px;">☁️ Cloud Settings (Firebase)</h3>
+        <p style="color:var(--text-muted); font-size:0.86rem; line-height:1.45; margin:0 0 12px;">
+          Paste your Firebase Web Config JSON below to sync decks &amp; game history to Firestore across devices (great for GitHub Pages!).
+          Without a config, everything saves automatically to <strong>localStorage</strong>.
+        </p>
+        <div style="text-align:left; margin-bottom:10px;">
+          <div style="font-size:0.78rem; font-weight:800; margin-bottom:4px; color:#fff;">Status: ${isCloudConnected ? '<span style="color:#4ade80;">☁️ Connected to Firestore</span>' : '<span style="color:#fde047;">💾 Local Mode</span>'}</div>
+          <textarea id="fbConfigInput" style="width:100%; min-height:145px; border-radius:12px; border:1px solid var(--border-soft); background:rgba(5,3,18,0.8); color:#fff; padding:10px; font-family:monospace; font-size:0.8rem;" placeholder='{\n  "apiKey": "AIza...",\n  "authDomain": "your-app.firebaseapp.com",\n  "projectId": "your-app",\n  "appId": "1:123:web:abc"\n}'>${esc(currentRaw)}</textarea>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <button id="fbSaveBtn" type="button" class="btn btn-primary" style="padding:9px 20px;">Connect &amp; Save</button>
+          <button id="fbClearBtn" type="button" class="btn btn-danger" style="padding:9px 16px;">Use Local Mode</button>
+          <button id="fbCloseBtn" type="button" class="btn" style="padding:9px 16px;">Close</button>
+        </div>
+      `);
+      $('fbCloseBtn').addEventListener('click', closeModal);
+      $('fbClearBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY_FB_CONFIG);
+        isCloudConnected = false;
+        fbApp = null; fbDb = null;
+        updateCloudBadge();
+        closeModal();
+        showToast('Switched to 💾 Local Mode.');
+      });
+      $('fbSaveBtn').addEventListener('click', async () => {
+        const raw = $('fbConfigInput').value.trim();
+        if (!raw) return alertModal('Empty Config', 'Please paste a valid Firebase config JSON object.');
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) throw new Error('Missing apiKey or projectId');
+          localStorage.setItem(STORAGE_KEY_FB_CONFIG, JSON.stringify(parsed, null, 2));
+          closeModal();
+          showToast('Connecting to Firebase...');
+          const ok = await initFirebaseIfConfigured();
+          if (ok) showToast('☁️ Firebase Connected! Decks synced.');
+          else alertModal('Connection Failed', 'Could not connect to Firestore. Check your keys and Firestore rules (app fell back to Local Mode).');
+        } catch (err) {
+          alertModal('Invalid JSON', 'Make sure you pasted valid JSON with double quotes around keys (apiKey, projectId, etc.).');
+        }
+      });
+    }
+
+    /* =====================================================================
+       6. WEB AUDIO API SYNTHESIZER
+       ===================================================================== */
+    let audioCtx = null;
+    function getAC() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function tone(freq, dur = 0.12, type = 'sine', vol = 0.13, delay = 0) {
+      if (!state.soundOn) return;
+      const ctx = getAC();
+      if (!ctx) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(ctx.currentTime + delay);
+      o.stop(ctx.currentTime + delay + dur);
+    }
+    function sfxFlip()     { tone(510, 0.07, 'triangle', 0.12); tone(760, 0.08, 'sine', 0.08, 0.035); }
+    function sfxMatch()    { [523.25, 659.25, 783.99].forEach((f,i)=>tone(f,0.18,'triangle',0.15,i*0.08)); }
+    function sfxMismatch() { tone(240, 0.16, 'sawtooth', 0.08); tone(185, 0.22, 'sawtooth', 0.08, 0.11); }
+    function sfxDecoy()    { [420, 370, 310, 260].forEach((f,i)=>tone(f,0.14,'triangle',0.14,i*0.09)); }
+    function sfxTrap()     { [260, 200, 145, 95].forEach((f,i)=>tone(f,0.18,'sawtooth',0.15,i*0.09)); }
+    function sfxMystery()  { [523,659,784,1046,987,1318].forEach((f,i)=>tone(f,0.14,'triangle',0.13,i*0.06)); }
+    function sfxStorm()    { [300,420,580,380,680,500,820].forEach((f,i)=>tone(f,0.12,'sawtooth',0.06,i*0.09)); }
+    function sfxDieTick()  { tone(340 + Math.random()*280, 0.04, 'square', 0.055); }
+    function sfxWarnTick() { tone(880, 0.06, 'sine', 0.09); }
+    function sfxFanfare()  { [523,659,784,1046,1318].forEach((f,i)=>tone(f,0.28,'triangle',0.17,i*0.11)); }
+
+    /* =====================================================================
+       7. SPEECH SYNTHESIS (TTS) & CONFETTI
+       ===================================================================== */
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.rate = 0.94;
+        u.pitch = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    const confettiCanvas = $('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParts = [];
+    let confettiRaf = null;
+    function resizeConfetti() { confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function burstConfetti(count = 75, spreadAll = false) {
+      const colors = ['#fde047', '#60a5fa', '#f87171', '#4ade80', '#c084fc', '#fb923c', '#f472b6', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        confettiParts.push({
+          x: spreadAll ? Math.random() * confettiCanvas.width : confettiCanvas.width * (0.25 + Math.random() * 0.5),
+          y: spreadAll ? -10 - Math.random() * 140 : confettiCanvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 11,
+          vy: (Math.random() * -11) - 3,
+          w: 7 + Math.random() * 7,
+          h: 5 + Math.random() * 6,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1.0
+        });
+      }
+      if (!confettiRaf) animateConfetti();
+    }
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParts.forEach(p => {
+        p.vy += 0.24; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life -= 0.0085;
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot * Math.PI / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        cCtx.restore();
+      });
+      confettiParts = confettiParts.filter(p => p.life > 0 && p.y < confettiCanvas.height + 40);
+      if (confettiParts.length > 0) confettiRaf = requestAnimationFrame(animateConfetti);
+      else { confettiRaf = null; cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height); }
+    }
+
+    /* =====================================================================
+       8. THEME BACKGROUNDS
+       ===================================================================== */
+    const themeBgLayer = $('themeBgLayer');
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.body.setAttribute('data-theme', theme);
+      $('themeSelect').value = theme;
+      themeBgLayer.innerHTML = '';
+
+      if (theme === 'headquarters') {
+        [
+          { w: 280, bg: '#facc15', t: '5%', l: '4%', d: '0s' },
+          { w: 320, bg: '#3b82f6', t: '55%', l: '6%', d: '2.5s' },
+          { w: 260, bg: '#a855f7', t: '12%', r: '6%', d: '1.2s' },
+          { w: 300, bg: '#22c55e', b: '4%', r: '8%', d: '4s' },
+          { w: 220, bg: '#ef4444', t: '40%', l: '45%', d: '3s' }
+        ].forEach(s => {
+          const el = document.createElement('div');
+          el.className = 'hq-bokeh';
+          el.style.width = el.style.height = s.w + 'px';
+          el.style.background = s.bg;
+          if (s.t) el.style.top = s.t;
+          if (s.b) el.style.bottom = s.b;
+          if (s.l) el.style.left = s.l;
+          if (s.r) el.style.right = s.r;
+          el.style.animationDelay = s.d;
+          themeBgLayer.appendChild(el);
+        });
+      } else if (theme === 'space') {
+        const neb1 = document.createElement('div'); neb1.className = 'space-nebula'; neb1.style.cssText = 'width:420px;height:420px;background:#0ea5e9;top:-80px;left:-60px;';
+        const neb2 = document.createElement('div'); neb2.className = 'space-nebula'; neb2.style.cssText = 'width:380px;height:380px;background:#ec4899;bottom:-80px;right:-40px;';
+        themeBgLayer.appendChild(neb1); themeBgLayer.appendChild(neb2);
+        for (let i = 0; i < 65; i++) {
+          const st = document.createElement('div'); st.className = 'space-star';
+          const sz = 1.5 + Math.random() * 2.8;
+          st.style.width = st.style.height = sz + 'px';
+          st.style.left = Math.random() * 100 + '%';
+          st.style.top = Math.random() * 100 + '%';
+          st.style.animationDelay = (Math.random() * 3) + 's';
+          themeBgLayer.appendChild(st);
+        }
+      } else if (theme === 'underwater') {
+        for (let i = 0; i < 22; i++) {
+          const b = document.createElement('div'); b.className = 'water-bubble';
+          const sz = 10 + Math.random() * 28;
+          b.style.width = b.style.height = sz + 'px';
+          b.style.left = Math.random() * 100 + '%';
+          b.style.animationDuration = (7 + Math.random() * 9) + 's';
+          b.style.animationDelay = (Math.random() * 8) + 's';
+          themeBgLayer.appendChild(b);
+        }
+      }
+    }
+
+    /* =====================================================================
+       9. SETUP SCREEN & VISUAL PAIR BUILDER
+       ===================================================================== */
+    function renderTeamSetup() {
+      $('teamCountDisplay').textContent = state.teamCount;
+      const prevNames = {};
+      $('teamInputsGrid').querySelectorAll('input').forEach(inp => { prevNames[inp.dataset.idx] = inp.value; });
+      $('teamInputsGrid').innerHTML = '';
+      for (let i = 0; i < state.teamCount; i++) {
+        const pal = TEAM_PALETTES[i];
+        const row = document.createElement('div');
+        row.className = 'team-setup-row';
+        const val = prevNames[i] !== undefined ? prevNames[i] : (state.teams[i]?.name || `Team ${i + 1}`);
+        row.innerHTML = `
+          <button type="button" class="mascot-btn" data-mascot-idx="${i}" title="Change emotion mascot">${state.teamMascots[i]}</button>
+          <span class="team-color-dot" style="background:${pal.bg}"></span>
+          <input type="text" data-idx="${i}" value="${esc(val)}" maxlength="18" placeholder="Team ${i+1}" />
+        `;
+        $('teamInputsGrid').appendChild(row);
+      }
+      $('teamInputsGrid').querySelectorAll('.mascot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.mascotIdx);
+          const cur = MASCOT_OPTIONS.indexOf(state.teamMascots[idx]);
+          state.teamMascots[idx] = MASCOT_OPTIONS[(cur + 1) % MASCOT_OPTIONS.length];
+          btn.textContent = state.teamMascots[idx];
+        });
+      });
+    }
+
+    function updateModeUI() {
+      document.querySelectorAll('#modeSelector .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+      const isVisual = state.mode === 'img-text' || state.mode === 'img-only';
+      $('visualBuilderBar').classList.toggle('hidden', !isVisual);
+      wordsInput.classList.toggle('hidden', isVisual);
+      if (state.mode === 'standard') {
+        $('modeHint').textContent = 'One word, phrase, or sentence per line. Matching orbs share a hidden emotion color!';
+        if (!wordsInput.value.trim()) wordsInput.value = SAMPLE_STANDARD.join('\n');
+      } else if (state.mode === 'qa') {
+        $('modeHint').textContent = 'Format each pair as: Question | Answer (one pair per line).';
+        if (!wordsInput.value.includes('|')) wordsInput.value = SAMPLE_QA.join('\n');
+      } else if (state.mode === 'img-text') {
+        $('modeHint').textContent = 'Use the Visual Pair Builder to pick emojis or upload local images with labels.';
+      } else {
+        $('modeHint').textContent = 'Image-Only mode: Students match identical emoji/photo orbs with zero text.';
+      }
+      updateItemCountBadge();
+    }
+
+    function updateItemCountBadge() {
+      if (state.mode === 'img-text' || state.mode === 'img-only') {
+        $('itemCountBadge').textContent = `${state.visualItems.length} pairs`;
+      } else {
+        const lines = wordsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+        $('itemCountBadge').textContent = `${lines.length} ${state.mode === 'qa' ? 'pairs' : 'items'}`;
+      }
+    }
+
+    function openVisualBuilder() {
+      const renderRows = () => state.visualItems.map((it, idx) => `
+        <div class="visual-row" data-vrow="${idx}">
+          <div class="visual-preview">${it.isEmoji ? esc(it.img) : `<img src="${it.img}" alt="" />`}</div>
+          <input type="text" class="v-label" data-idx="${idx}" value="${esc(it.label)}" placeholder="Label" style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--border-soft); background:rgba(0,0,0,0.45); color:#fff; font-size:0.85rem;" />
+          <input type="text" class="v-emoji" data-idx="${idx}" value="${it.isEmoji ? esc(it.img) : ''}" placeholder="Emoji" style="width:54px; text-align:center; padding:6px; border-radius:8px; border:1px solid var(--border-soft); background:rgba(0,0,0,0.45); color:#fff;" />
+          <label class="btn" style="padding:5px 8px; font-size:0.75rem; cursor:pointer;">📷<input type="file" accept="image/*" class="v-file" data-idx="${idx}" style="display:none;" /></label>
+          <button type="button" class="btn btn-danger v-del" data-idx="${idx}" style="padding:5px 8px;">✕</button>
+        </div>
+      `).join('');
+
+      openModal(`
+        <h3 style="color:var(--accent); font-size:1.45rem; margin-bottom:6px;">🖼️ Visual Pair Builder</h3>
+        <p style="color:var(--text-muted); font-size:0.84rem; margin:0 0 12px;">Type any emoji OR click 📷 to upload a local image from your computer.</p>
+        <div id="visualRowsWrap" style="max-height:52vh; overflow-y:auto; padding-right:4px;">${renderRows()}</div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:12px;">
+          <button type="button" id="vAddBtn" class="btn btn-accent">+ Add Pair</button>
+          <button type="button" id="vDoneBtn" class="btn btn-primary" style="padding:8px 22px;">Done</button>
+        </div>
+      `, true);
+
+      const bindEvents = () => {
+        modalCard.querySelectorAll('.v-label').forEach(inp => inp.addEventListener('input', () => { state.visualItems[inp.dataset.idx].label = inp.value; }));
+        modalCard.querySelectorAll('.v-emoji').forEach(inp => inp.addEventListener('input', () => {
+          if (inp.value.trim()) {
+            state.visualItems[inp.dataset.idx].img = inp.value.trim();
+            state.visualItems[inp.dataset.idx].isEmoji = true;
+            inp.closest('.visual-row').querySelector('.visual-preview').innerHTML = esc(inp.value.trim());
+          }
+        }));
+        modalCard.querySelectorAll('.v-file').forEach(inp => inp.addEventListener('change', () => {
+          const file = inp.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = e => {
+            state.visualItems[inp.dataset.idx].img = e.target.result;
+            state.visualItems[inp.dataset.idx].isEmoji = false;
+            inp.closest('.visual-row').querySelector('.visual-preview').innerHTML = `<img src="${e.target.result}" alt="" />`;
+          };
+          reader.readAsDataURL(file);
+        }));
+        modalCard.querySelectorAll('.v-del').forEach(btn => btn.addEventListener('click', () => {
+          if (state.visualItems.length <= 2) return;
+          state.visualItems.splice(Number(btn.dataset.idx), 1);
+          $('visualRowsWrap').innerHTML = renderRows();
+          bindEvents(); updateItemCountBadge();
+        }));
+      };
+      bindEvents();
+      $('vAddBtn').addEventListener('click', () => {
+        state.visualItems.push({ label: `Item ${state.visualItems.length + 1}`, img: '🌟', isEmoji: true });
+        $('visualRowsWrap').innerHTML = renderRows();
+        bindEvents(); updateItemCountBadge();
+      });
+      $('vDoneBtn').addEventListener('click', () => { updateItemCountBadge(); closeModal(); });
+    }
+
+    function refreshDecksDropdown() {
+      const decks = Object.keys(state.cachedDecks || {}).length ? state.cachedDecks : getLocalDecks();
+      const sel = $('savedDecksSelect');
+      sel.innerHTML = '<option value="">-- Load Saved Deck --</option>';
+      Object.keys(decks).sort().forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `${name} (${decks[name].mode})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    /* =====================================================================
+       10. GAME ENGINE, TURN MANAGEMENT, UNDO & TIMERS
+       ===================================================================== */
+    function setToast(msg) { $('turnToast').textContent = msg; }
+
+    function updateTurnBanner() {
+      const team = state.teams[state.currentTurn];
+      if (!team) return;
+      $('turnDot').style.background = team.palette.bg;
+      $('turnBannerText').textContent = `${team.mascot} ${team.name}'s Turn`;
+    }
+
+    function snapshotUndo() {
+      state.undoStack.push(JSON.stringify({ teams: state.teams, currentTurn: state.currentTurn, orbs: state.orbs, round: state.round }));
+      if (state.undoStack.length > 25) state.undoStack.shift();
+      $('undoBtn').disabled = false;
+    }
+
+    function performUndo() {
+      if (state.undoStack.length === 0 || state.lockBoard) return;
+      const snap = JSON.parse(state.undoStack.pop());
+      state.teams = snap.teams; state.currentTurn = snap.currentTurn; state.orbs = snap.orbs; state.round = snap.round;
+      state.flipped = [];
+      $('undoBtn').disabled = state.undoStack.length === 0;
+      renderScoreboard(); renderOrbs(); updateTurnBanner();
+      setToast('↩ Last move undone.');
+    }
+
+    function stopTimers() { clearInterval(state.gameTimerIv); clearInterval(state.turnTimerIv); }
+
+    function startGameTimer() {
+      clearInterval(state.gameTimerIv);
+      if (state.gameTimerTotal <= 0) { $('gameTimerBadge').classList.add('hidden'); return; }
+      state.gameTimerLeft = state.gameTimerTotal;
+      const b = $('gameTimerBadge');
+      b.classList.remove('hidden', 'badge-warn');
+      b.textContent = fmtTime(state.gameTimerLeft);
+      state.gameTimerIv = setInterval(() => {
+        if (!modalOverlay.classList.contains('hidden')) return;
+        state.gameTimerLeft--;
+        b.textContent = fmtTime(Math.max(0, state.gameTimerLeft));
+        if (state.gameTimerLeft <= 10 && state.gameTimerLeft > 0) { b.classList.add('badge-warn'); sfxWarnTick(); }
+        if (state.gameTimerLeft <= 0) { stopTimers(); handleEndGameOrTiebreaker("Time's Up!"); }
+      }, 1000);
+    }
+
+    function resetTurnTimer() {
+      clearInterval(state.turnTimerIv);
+      const b = $('turnTimerBadge');
+      if (state.turnTimerTotal <= 0 || state.isSuddenDeath) { b.classList.add('hidden'); return; }
+      state.turnTimerLeft = state.turnTimerTotal;
+      b.classList.remove('hidden', 'badge-warn');
+      b.textContent = `⏱ ${state.turnTimerLeft}s`;
+      state.turnTimerIv = setInterval(() => {
+        if (!modalOverlay.classList.contains('hidden') || state.lockBoard) return;
+        state.turnTimerLeft--;
+        b.textContent = `⏱ ${Math.max(0, state.turnTimerLeft)}s`;
+        if (state.turnTimerLeft <= 5 && state.turnTimerLeft > 0) { b.classList.add('badge-warn'); sfxWarnTick(); }
+        if (state.turnTimerLeft <= 0) {
+          sfxMismatch(); hideAnyOpenOrbs();
+          setToast(`⏱ Time's up for ${state.teams[state.currentTurn].name}!`);
+          advanceTurn();
+        }
+      }, 1000);
+    }
+
+    function hideAnyOpenOrbs() {
+      state.flipped.forEach(idx => { if (state.orbs[idx] && !state.orbs[idx].cleared) state.orbs[idx].revealed = false; });
+      state.flipped = [];
+      renderOrbs();
+    }
+
+    function advanceTurn() {
+      const curTeam = state.teams[state.currentTurn];
+      if (curTeam && curTeam.extraTurns > 0) {
+        curTeam.extraTurns -= 1;
+        renderScoreboard(); updateTurnBanner(); resetTurnTimer();
+        setToast(`⚡ ${curTeam.name} uses a Bonus Turn!`);
+        return;
+      }
+
+      if (state.isSuddenDeath) {
+        const pos = state.suddenDeathTeams.indexOf(state.currentTurn);
+        state.currentTurn = state.suddenDeathTeams[(pos + 1) % state.suddenDeathTeams.length];
+        renderScoreboard(); updateTurnBanner();
+        return;
+      }
+
+      let safety = 0;
+      do {
+        state.currentTurn = (state.currentTurn + 1) % state.teams.length;
+        const nextTeam = state.teams[state.currentTurn];
+        if (nextTeam.skipTurns > 0) {
+          nextTeam.skipTurns -= 1;
+          showToast(`⏭ ${nextTeam.name} skips this turn!`, 2000);
+        } else {
+          break;
+        }
+        safety++;
+      } while (safety < state.teams.length + 1);
+
+      renderScoreboard(); updateTurnBanner(); resetTurnTimer();
+    }
+
+    function buildRoundOrbs() {
+      state.flipped = []; state.lockBoard = false; state.stormUsedThisRound = false;
+      $('roundBadge').textContent = state.isSuddenDeath ? '⚡ Sudden Death' : `Round ${state.round}`;
+
+      const deck = [];
+      if (state.mode === 'standard') {
+        const lines = wordsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+        if (state.wordQueue.length < 16) state.wordQueue = shuffle([...lines, ...lines]);
+        const pairCount = state.includeMystery ? 7 : 8;
+        for (let i = 0; i < pairCount; i++) {
+          const emo = ORB_EMOTIONS[i % ORB_EMOTIONS.length];
+          deck.push({ ...emo, pairKey: emo.id, label: state.wordQueue.pop() || lines[i % lines.length], isMystery: false, cleared: false, revealed: false });
+          deck.push({ ...emo, pairKey: emo.id, label: state.wordQueue.pop() || lines[i % lines.length], isMystery: false, cleared: false, revealed: false });
+        }
+        if (state.includeMystery) {
+          const m = { id: 'mystery', pairKey: 'mystery', name: 'Core Memory', pts: 0, css: 'orb-color-mystery', isMystery: true, cleared: false, revealed: false };
+          deck.push({ ...m, label: state.wordQueue.pop() || lines[0] });
+          deck.push({ ...m, label: state.wordQueue.pop() || lines[0] });
+        }
+      } else if (state.mode === 'qa') {
+        const raw = wordsInput.value.split('\n').map(s => s.trim()).filter(s => s.includes('|'));
+        const pairs = shuffle(raw).slice(0, state.includeMystery ? 7 : 8);
+        pairs.forEach((line, idx) => {
+          const [q, a] = line.split('|').map(s => s.trim());
+          const emo = ORB_EMOTIONS[idx % ORB_EMOTIONS.length];
+          deck.push({ ...emo, pairKey: `qa_${idx}`, label: q, speak: q, isMystery: false, cleared: false, revealed: false });
+          deck.push({ ...emo, pairKey: `qa_${idx}`, label: a, speak: a, isMystery: false, cleared: false, revealed: false });
+        });
+        if (state.includeMystery) {
+          const m = { id: 'mystery', pairKey: 'mystery', name: 'Core Memory', pts: 0, css: 'orb-color-mystery', isMystery: true, cleared: false, revealed: false };
+          deck.push({ ...m, label: 'Core Memory?', speak: 'Core Memory' });
+          deck.push({ ...m, label: 'Core Memory!', speak: 'Core Memory' });
+        }
+      } else {
+        const pool = shuffle(state.visualItems).slice(0, state.includeMystery ? 7 : 8);
+        pool.forEach((it, idx) => {
+          const emo = ORB_EMOTIONS[idx % ORB_EMOTIONS.length];
+          const base = { ...emo, pairKey: `vis_${idx}`, label: it.label, img: it.img, isEmoji: it.isEmoji, speak: it.label, isMystery: false, cleared: false, revealed: false };
+          deck.push({ ...base }); deck.push({ ...base });
+        });
+        if (state.includeMystery) {
+          const m = { id: 'mystery', pairKey: 'mystery', name: 'Core Memory', pts: 0, css: 'orb-color-mystery', label: 'Core Memory', img: '🔮', isEmoji: true, isMystery: true, cleared: false, revealed: false };
+          deck.push({ ...m }); deck.push({ ...m });
+        }
+      }
+
+      state.orbs = shuffle(deck);
+      renderOrbs(); renderScoreboard(); updateTurnBanner(); resetTurnTimer();
+      setToast(`Round ${state.round} ready — Pick 2 Memory Orbs!`);
+    }
+
+    function spawnFinaleDecoyIfNeeded() {
+      if (state.isSuddenDeath || state.finaleMode === 'off') return false;
+      const remaining = state.orbs.filter(o => !o.cleared);
+      const hasFinaleOrb = remaining.some(o => o.isDecoy || o.isTrap);
+      if (remaining.length !== 2 || hasFinaleOrb) return false;
+
+      const isTrap = state.finaleMode === 'trap';
+      let label = isTrap ? 'Uh Oh!' : 'Decoy!';
+      if (state.mode === 'standard') {
+        const lines = wordsInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+        label = state.wordQueue.pop() || lines[0] || label;
+      }
+
+      const finaleOrb = {
+        id: isTrap ? 'trap' : 'decoy',
+        pairKey: isTrap ? '__TRAP__' : '__DECOY__',
+        name: isTrap ? 'Trap Orb' : 'Decoy Orb',
+        pts: 0,
+        css: isTrap ? 'orb-color-trap' : 'orb-color-decoy',
+        label,
+        speak: isTrap ? 'Trap Orb' : 'Decoy Orb',
+        img: isTrap ? '💣' : '🃏',
+        isEmoji: true,
+        isMystery: false,
+        isDecoy: !isTrap,
+        isTrap: isTrap,
+        cleared: false,
+        revealed: false
+      };
+
+      const clearedIdx = state.orbs.findIndex(o => o.cleared);
+      if (clearedIdx !== -1) state.orbs[clearedIdx] = finaleOrb;
+      else state.orbs.push(finaleOrb);
+
+      renderOrbs();
+      triggerEmotionStorm(true);
+      return true;
+    }
+
+    function computeDynamicFontSize(text) {
+      const len = String(text || '').length;
+      if (len <= 6)  return 'clamp(0.95rem, 1.8vw, 1.35rem)';
+      if (len <= 12) return 'clamp(0.84rem, 1.45vw, 1.12rem)';
+      if (len <= 20) return 'clamp(0.74rem, 1.18vw, 0.94rem)';
+      if (len <= 32) return 'clamp(0.66rem, 1.0vw, 0.8rem)';
+      return 'clamp(0.58rem, 0.85vw, 0.7rem)';
+    }
+
+    function renderOrbs() {
+      const n = state.orbs.length;
+      let cols = 4;
+      if (n <= 4) cols = 2;
+      else if (n <= 6) cols = 3;
+      else if (n <= 16) cols = 4;
+      else cols = 5;
+      orbGridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+      const unflippedCount = state.orbs.filter(o => !o.cleared).length;
+      const inFinale = !state.isSuddenDeath && state.finaleMode !== 'off' && unflippedCount === 3;
+      $('finaleBadge').classList.toggle('hidden', !inFinale);
+
+      orbGridEl.innerHTML = '';
+      state.orbs.forEach((orb, idx) => {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.dataset.idx = idx;
+        let cls = 'memory-orb';
+        if (orb.cleared) cls += ' orb-cleared';
+        else if (orb.revealed) cls += ` orb-revealed ${orb.css}`;
+        if (state.lockBoard) cls += ' orb-disabled';
+        el.className = cls;
+
+        let inner = '';
+        if (state.showHotkeys && !orb.cleared && idx < 9) inner += `<span class="orb-hotkey">${idx + 1}</span>`;
+
+        if (orb.revealed && !orb.cleared) {
+          if (orb.isMystery) inner += `<div class="orb-badge"><span class="orb-pts">???</span><span class="orb-emo-name">Core Memory</span></div>`;
+          else if (orb.isTrap) inner += `<div class="orb-badge"><span class="orb-pts">💣</span><span class="orb-emo-name">Trap Orb!</span></div>`;
+          else if (orb.isDecoy) inner += `<div class="orb-badge"><span class="orb-pts">🃏</span><span class="orb-emo-name">Decoy!</span></div>`;
+          else inner += `<div class="orb-badge"><span class="orb-pts">+${orb.pts}</span><span class="orb-emo-name">${esc(orb.name)}</span></div>`;
+        } else {
+          if (state.mode === 'img-only') {
+            inner += orb.isEmoji ? `<span class="orb-img-emoji">${esc(orb.img || '✨')}</span>` : `<img class="orb-img-photo only" src="${orb.img}" alt="" />`;
+          } else if (state.mode === 'img-text') {
+            inner += orb.isEmoji ? `<span class="orb-img-emoji" style="font-size:clamp(1.3rem,2.4vw,2rem);margin-bottom:2px;">${esc(orb.img || '✨')}</span>` : `<img class="orb-img-photo" src="${orb.img}" alt="" />`;
+            inner += `<span class="orb-text" style="font-size:${computeDynamicFontSize(orb.label)};">${esc(orb.label)}</span>`;
+          } else {
+            inner += `<span class="orb-text" style="font-size:${computeDynamicFontSize(orb.label)};">${esc(orb.label)}</span>`;
+          }
+        }
+
+        if (!orb.cleared && orb.label && state.mode !== 'img-only') {
+          inner += `<span class="orb-tts-btn" data-tts="${esc(orb.speak || orb.label)}" title="Read aloud">🔊</span>`;
+        }
+
+        el.innerHTML = inner;
+        const ttsBtn = el.querySelector('.orb-tts-btn');
+        if (ttsBtn) ttsBtn.addEventListener('click', e => { e.stopPropagation(); speakText(ttsBtn.dataset.tts); });
+        el.addEventListener('click', () => handleOrbClick(idx));
+        orbGridEl.appendChild(el);
+      });
+    }
+
+    function renderScoreboard(animateIdx = -1, animType = '') {
+      scoreboardEl.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        if (state.isSuddenDeath && !state.suddenDeathTeams.includes(idx)) return;
+        const isActive = idx === state.currentTurn;
+        const card = document.createElement('div');
+        card.className = `team-card ${isActive ? 'active-turn' : ''} ${idx === animateIdx ? animType : ''}`;
+        card.style.background = team.palette.bg;
+        card.style.color = team.palette.text;
+        card.style.boxShadow = isActive ? `0 0 24px ${team.palette.ring}, 0 8px 20px rgba(0,0,0,0.45)` : '0 6px 16px rgba(0,0,0,0.32)';
+
+        let pills = '';
+        if (team.streak >= 2) pills += `<span class="mini-pill">🔥 ${team.streak}</span>`;
+        if (team.skipTurns > 0) pills += `<span class="mini-pill">⏸ SKIP</span>`;
+        if (team.extraTurns > 0) pills += `<span class="mini-pill">⚡ ×2</span>`;
+
+        card.innerHTML = `
+          <div class="team-card-top">
+            <div class="team-name-wrap">
+              <span class="team-mascot">${team.mascot}</span>
+              <span class="team-name-text">${esc(team.name)}</span>
+            </div>
+            <div class="status-pills">${pills}</div>
+          </div>
+          <div class="team-card-bottom">
+            <span class="team-score">${team.score}</span>
+            <div class="score-btns">
+              <button type="button" class="score-mini-btn" data-i="${idx}" data-d="-1">−</button>
+              <button type="button" class="score-mini-btn" data-i="${idx}" data-d="1">+</button>
+            </div>
+          </div>
+        `;
+        scoreboardEl.appendChild(card);
+      });
+
+      scoreboardEl.querySelectorAll('.score-mini-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          snapshotUndo();
+          const i = Number(btn.dataset.i), d = Number(btn.dataset.d);
+          state.teams[i].score = Math.max(0, state.teams[i].score + d);
+          renderScoreboard(i, d > 0 ? 'anim-happy' : 'anim-shock');
+        });
+      });
+    }
+
+    /* =====================================================================
+       11. EMOTION STORM & 3-ORB FINALE DECOY/TRAP
+       ===================================================================== */
+    function triggerEmotionStorm(isFinaleShuffle = false) {
+      if (state.lockBoard) return;
+      const alive = state.orbs.map((o, i) => (!o.cleared && !o.revealed ? i : -1)).filter(i => i >= 0);
+      if (alive.length < 3) return;
+      state.lockBoard = true;
+      if (!isFinaleShuffle) state.stormUsedThisRound = true;
+      sfxStorm();
+      orbRackEl.classList.add('storm-active');
+      setToast(isFinaleShuffle ? '🔥 3-Orb Finale Shuffle! Watch closely!' : '🌪 EMOTION STORM! Orbs are swapping places!');
+
+      const dur = isFinaleShuffle ? 1100 : 1700;
+      setTimeout(() => {
+        const vals = shuffle(alive.map(i => ({ ...state.orbs[i] })));
+        alive.forEach((orbIdx, k) => { state.orbs[orbIdx] = vals[k]; });
+        orbRackEl.classList.remove('storm-active');
+        state.lockBoard = false;
+        renderOrbs();
+        setToast(isFinaleShuffle ? '🔥 Orbs shuffled! Pick carefully!' : '🌪 Storm cleared! Remember where your orbs moved!');
+      }, dur);
+    }
+
+    function openDecoyTrapModal(orb) {
+      const team = state.teams[state.currentTurn];
+      const isTrap = !!orb.isTrap;
+      let penaltyText = 'No points lost — just resets and passes the turn!';
+      let trapEffectTitle = 'Oops! That’s a Decoy!';
+      let trapIcon = '🃏';
+      let trapColor = '#cbd5e1';
+
+      if (isTrap) {
+        sfxTrap();
+        trapIcon = '💣';
+        trapColor = '#f87171';
+        trapEffectTitle = 'Uh oh! Sneaky Trap Orb!';
+        if (Math.random() < 0.65 && team.score > 0) {
+          team.score = Math.max(0, team.score - 2);
+          penaltyText = `${team.name} loses 2 points!`;
+        } else {
+          team.skipTurns += 1;
+          penaltyText = `${team.name} will skip their next turn!`;
+        }
+        team.streak = 0;
+        renderScoreboard(state.currentTurn, 'anim-shock');
+      } else {
+        sfxDecoy();
+        team.streak = 0;
+        renderScoreboard(state.currentTurn, 'anim-shock');
+      }
+
+      const aliveCount = state.orbs.filter(o => !o.cleared).length;
+      const willShuffle = !state.isSuddenDeath && state.finaleMode !== 'off' && aliveCount === 3;
+
+      openModal(`
+        <div style="font-size:3.2rem;">${trapIcon}</div>
+        <h3 style="color:${trapColor}; font-size:1.75rem; margin:6px 0;">${trapEffectTitle}</h3>
+        <p style="color:var(--text-muted); font-size:0.98rem; margin:6px 0 18px;">
+          ${esc(penaltyText)}
+          ${willShuffle ? '<br/><strong style="color:#fde047;">🔥 3-Orb Finale: The 3 orbs will shuffle next!</strong>' : ''}
+        </p>
+        <button id="decoyOkBtn" type="button" class="btn btn-primary" style="padding:10px 26px; font-size:1rem;">Continue</button>
+      `);
+
+      $('decoyOkBtn').addEventListener('click', () => {
+        closeModal();
+        state.flipped.forEach(idx => { if (state.orbs[idx] && !state.orbs[idx].cleared) state.orbs[idx].revealed = false; });
+        state.flipped = [];
+        state.lockBoard = false;
+        renderOrbs();
+        advanceTurn();
+        if (willShuffle) triggerEmotionStorm(true);
+      });
+    }
+
+    /* =====================================================================
+       12. ORB CLICK, MATCHING & STREAKS
+       ===================================================================== */
+    function handleOrbClick(idx) {
+      if (state.lockBoard) return;
+      const orb = state.orbs[idx];
+      if (!orb || orb.cleared || orb.revealed) return;
+
+      snapshotUndo();
+      sfxFlip();
+      orb.revealed = true;
+      state.flipped.push(idx);
+      if (state.autoTts && orb.label && state.mode !== 'img-only') speakText(orb.speak || orb.label);
+      renderOrbs();
+
+      if (orb.isDecoy || orb.isTrap) {
+        state.lockBoard = true;
+        setToast(orb.isTrap ? '💣 TRAP ORB!' : '🃏 DECOY ORB!');
+        setTimeout(() => openDecoyTrapModal(orb), 480);
+        return;
+      }
+
+      if (state.flipped.length === 1) {
+        setToast(`"${orb.label}" — Pick a 2nd orb!`);
+        return;
+      }
+
+      if (state.flipped.length === 2) {
+        state.lockBoard = true;
+        const [i1, i2] = state.flipped;
+        const o1 = state.orbs[i1], o2 = state.orbs[i2];
+
+        if (o1.pairKey === o2.pairKey) {
+          if (o1.isMystery) {
+            sfxMystery(); burstConfetti(90);
+            setToast('🌈 CORE MEMORY MATCH!');
+            setTimeout(() => {
+              o1.cleared = true; o2.cleared = true;
+              state.flipped = [];
+              renderOrbs();
+              openMysteryChoiceModal();
+            }, 620);
+          } else {
+            sfxMatch(); burstConfetti(60);
+            const t = state.teams[state.currentTurn];
+            t.streak = (t.streak || 0) + 1;
+            let gained = o1.pts, bonusNote = '';
+            if (state.streakBonusPt && t.streak >= 2) { gained += 1; bonusNote = ' (+1 Streak Bonus!)'; }
+            t.score += gained;
+            renderScoreboard(state.currentTurn, 'anim-happy');
+            setToast(`🎉 Match! ${t.name} +${gained} pts${bonusNote}`);
+
+            setTimeout(() => {
+              o1.cleared = true; o2.cleared = true;
+              state.flipped = []; state.lockBoard = false;
+              renderOrbs();
+
+              if (state.isSuddenDeath) {
+                const top = Math.max(...state.suddenDeathTeams.map(i => state.teams[i].score));
+                const leaders = state.suddenDeathTeams.filter(i => state.teams[i].score === top);
+                if (leaders.length === 1) { state.isSuddenDeath = false; showPodiumModal('Sudden Death Winner!'); return; }
+              }
+
+              if (!checkRoundCleared()) {
+                const spawnedFinale = spawnFinaleDecoyIfNeeded();
+                const rem = state.orbs.filter(o => !o.cleared).length;
+                if (!spawnedFinale && state.autoStorm && !state.stormUsedThisRound && rem >= 6 && rem <= 10 && Math.random() < 0.45) triggerEmotionStorm();
+                if (state.streakGoAgain && t.streak >= 2) { resetTurnTimer(); setToast(`🔥 ${t.name} is on a streak — Go Again!`); }
+                else advanceTurn();
+              }
+            }, 860);
+          }
+        } else {
+          sfxMismatch();
+          state.teams[state.currentTurn].streak = 0;
+          setToast('Not a match — try again!');
+          setTimeout(() => {
+            const b1 = orbGridEl.querySelector(`button[data-idx="${i1}"]`);
+            const b2 = orbGridEl.querySelector(`button[data-idx="${i2}"]`);
+            if (b1) b1.classList.add('orb-shake');
+            if (b2) b2.classList.add('orb-shake');
+          }, 60);
+          setTimeout(() => {
+            o1.revealed = false; o2.revealed = false;
+            state.flipped = []; state.lockBoard = false;
+            renderOrbs();
+            const aliveCount = state.orbs.filter(o => !o.cleared).length;
+            const inFinale = !state.isSuddenDeath && state.finaleMode !== 'off' && aliveCount === 3;
+            advanceTurn();
+            if (inFinale) triggerEmotionStorm(true);
+          }, 1150);
+        }
+      }
+    }
+
+    function checkRoundCleared() {
+      const remaining = state.orbs.filter(o => !o.cleared);
+      if (remaining.length === 1 && (remaining[0].isDecoy || remaining[0].isTrap)) {
+        remaining[0].cleared = true;
+        renderOrbs();
+        burstConfetti(85, true);
+      }
+      if (state.orbs.some(o => !o.cleared)) return false;
+      $('finaleBadge').classList.add('hidden');
+      sfxFanfare(); burstConfetti(100, true);
+      setTimeout(() => {
+        openModal(`
+          <div style="font-size:3rem;">🎉</div>
+          <h3 style="color:var(--accent); font-size:1.9rem; margin:6px 0;">Round ${state.round} Cleared!</h3>
+          <p style="color:var(--text-muted); margin-bottom:20px;">Ready for a freshly shuffled wall with your next words?</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button id="nextRndBtn" type="button" class="btn btn-primary" style="padding:11px 22px; font-size:1rem;">▶ Next Round</button>
+            <button id="endFromRndBtn" type="button" class="btn btn-danger" style="padding:11px 22px; font-size:1rem;">🏆 Stop &amp; Podium</button>
+          </div>
+        `);
+        $('nextRndBtn').addEventListener('click', () => { closeModal(); state.round++; advanceTurn(); buildRoundOrbs(); });
+        $('endFromRndBtn').addEventListener('click', () => handleEndGameOrTiebreaker('Final Results'));
+      }, 300);
+      return true;
+    }
+
+    /* =====================================================================
+       13. EMOTION-THEMED MYSTERY CORE MEMORY MODAL
+       ===================================================================== */
+    function openMysteryChoiceModal() {
+      const aIdx = state.currentTurn;
+      const active = state.teams[aIdx];
+      const others = state.teams.map((t, i) => ({ t, i })).filter(x => x.i !== aIdx);
+
+      openModal(`
+        <div style="width:76px;height:76px;margin:0 auto 10px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:900;" class="orb-color-mystery">???</div>
+        <h3 style="color:var(--accent); font-size:1.7rem;">Core Memory Found!</h3>
+        <p style="color:var(--text-muted); margin:6px 0 16px;">
+          <strong style="color:#fff;">${esc(active.name)}</strong>, KEEP this Core Memory or GIVE it to another team?<br/>
+          <span style="font-size:0.82rem; color:#fde047;">(Its emotion power could be awesome or chaotic!)</span>
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" class="btn" data-pick="${aIdx}" style="width:100%; padding:11px; font-size:1rem; background:${active.palette.bg}; color:${active.palette.text}; border:2px solid #fff;">✨ Keep for ${esc(active.name)}</button>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); margin-top:4px;">Or give to:</div>
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+            ${others.map(({ t, i }) => `<button type="button" class="btn" data-pick="${i}" style="padding:10px; background:${t.palette.bg}; color:${t.palette.text}; border:1px solid rgba(255,255,255,0.5);">${t.mascot} ${esc(t.name)}</button>`).join('')}
+          </div>
+        </div>
+      `);
+
+      modalCard.querySelectorAll('button[data-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const recIdx = Number(btn.dataset.pick);
+          const power = CORE_POWERS[Math.floor(Math.random() * CORE_POWERS.length)];
+          openPowerModal(recIdx, power);
+        });
+      });
+    }
+
+    function openPowerModal(recIdx, power) {
+      const rec = state.teams[recIdx];
+      let extraHtml = '';
+      if (power.needsDie) extraHtml += `<div id="dieFace" class="die-face">?</div><button id="rollDieBtn" type="button" class="btn btn-accent" style="padding:8px 18px; font-size:0.95rem;">🎲 Roll Die (1–6)</button>`;
+      if (power.needsTarget) {
+        const tgts = state.teams.map((t, i) => ({ t, i })).filter(x => x.i !== recIdx);
+        extraHtml += `
+          <div style="margin-top:12px;">
+            <div style="font-size:0.76rem; color:var(--text-muted); font-weight:800; margin-bottom:6px;">Choose target team:</div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px;">
+              ${tgts.map(({ t, i }) => `<button type="button" class="btn tgt-btn" data-tgt="${i}" style="background:${t.palette.bg}; color:${t.palette.text}; opacity:0.78;">${t.mascot} ${esc(t.name)} (${t.score})</button>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      openModal(`
+        <div style="font-size:3rem;">${power.icon}</div>
+        <span class="badge" style="background:${rec.palette.bg}; color:${rec.palette.text}; margin:6px 0;">${rec.mascot} ${esc(rec.name)}</span>
+        <h3 style="color:${power.color}; font-size:1.55rem; margin:4px 0;">${esc(power.title)}</h3>
+        <p style="color:var(--text-muted); font-size:0.92rem; margin:4px 0 8px;">${esc(power.desc)}</p>
+        ${extraHtml}
+        <p id="powerResText" style="min-height:1.3rem; font-weight:800; color:#86efac; margin:10px 0;"></p>
+        <button id="applyPowerBtn" type="button" class="btn btn-primary" style="padding:10px 26px; font-size:1rem;">Apply &amp; Continue</button>
+      `);
+
+      let dieVal = null, tgtIdx = null;
+      const applyBtn = $('applyPowerBtn');
+      const syncBtn = () => { applyBtn.disabled = (power.needsDie && dieVal === null) || (power.needsTarget && tgtIdx === null); };
+      syncBtn();
+
+      if (power.needsDie) {
+        $('rollDieBtn').addEventListener('click', () => {
+          $('rollDieBtn').disabled = true;
+          const df = $('dieFace'); df.classList.add('die-rolling');
+          let ticks = 0;
+          const iv = setInterval(() => {
+            sfxDieTick(); df.textContent = Math.floor(Math.random() * 6) + 1; ticks++;
+            if (ticks >= 12) {
+              clearInterval(iv); df.classList.remove('die-rolling');
+              dieVal = Math.floor(Math.random() * 6) + 1; df.textContent = dieVal; sfxMatch();
+              $('powerResText').textContent = power.id === 'anxiety_die'
+                ? (dieVal % 2 === 0 ? `Rolled ${dieVal} (EVEN) → Points ×2!` : `Rolled ${dieVal} (ODD) → Points ½!`)
+                : `Rolled a ${dieVal}!`;
+              syncBtn();
+            }
+          }, 70);
+        });
+      }
+
+      if (power.needsTarget) {
+        modalCard.querySelectorAll('.tgt-btn').forEach(b => b.addEventListener('click', () => {
+          tgtIdx = Number(b.dataset.tgt);
+          modalCard.querySelectorAll('.tgt-btn').forEach(x => { x.style.opacity = '0.68'; x.style.borderColor = 'transparent'; });
+          b.style.opacity = '1'; b.style.borderColor = '#fff'; syncBtn();
+        }));
+      }
+
+      applyBtn.addEventListener('click', () => {
+        const team = state.teams[recIdx];
+        const target = tgtIdx !== null ? state.teams[tgtIdx] : null;
+        let msg = '', anim = 'anim-happy', animWho = recIdx;
+        switch (power.id) {
+          case 'joy_double': team.score *= 2; msg = `😄 ${team.name}'s points doubled!`; burstConfetti(70); break;
+          case 'anger_steal': { const stolen = Math.min(target.score, dieVal); target.score -= stolen; team.score += stolen; msg = `😡 ${team.name} stole ${stolen} pts from ${target.name}!`; anim = 'anim-shock'; animWho = tgtIdx; break; }
+          case 'sad_halve': team.score = Math.floor(team.score / 2); msg = `😢 ${team.name}'s points were halved!`; anim = 'anim-shock'; break;
+          case 'fear_swap': { const pool = state.teams.map((_, i) => i).filter(i => i !== recIdx); const rnd = pool[Math.floor(Math.random() * pool.length)]; const tmp = team.score; team.score = state.teams[rnd].score; state.teams[rnd].score = tmp; msg = `😱 ${team.name} swapped scores with ${state.teams[rnd].name}!`; anim = 'anim-shock'; break; }
+          case 'disgust_skip': team.skipTurns += 1; msg = `🤢 ${team.name} will skip their next turn!`; anim = 'anim-shock'; break;
+          case 'anxiety_die': if (dieVal % 2 === 0) { team.score *= 2; msg = `😰 EVEN (${dieVal})! ${team.name} doubled!`; burstConfetti(60); } else { team.score = Math.floor(team.score / 2); msg = `😰 ODD (${dieVal})! ${team.name} halved!`; anim = 'anim-shock'; } break;
+          case 'extra_turn': team.extraTurns += 1; msg = `⚡ ${team.name} gets 2 turns next time!`; break;
+          case 'give_die': { const g = Math.min(team.score, dieVal); team.score -= g; target.score += g; msg = `🎁 ${team.name} gave ${g} pts to ${target.name}!`; break; }
+        }
+        closeModal(); state.lockBoard = false; renderScoreboard(animWho, anim); setToast(msg);
+        if (!checkRoundCleared()) {
+          spawnFinaleDecoyIfNeeded();
+          advanceTurn();
+        }
+      });
+    }
+
+    /* =====================================================================
+       14. SUDDEN DEATH TIEBREAKER & PODIUM
+       ===================================================================== */
+    function handleEndGameOrTiebreaker(heading) {
+      stopTimers();
+      const topScore = Math.max(...state.teams.map(t => t.score));
+      const tied = state.teams.map((t, i) => ({ t, i })).filter(x => x.t.score === topScore);
+      if (tied.length > 1 && !state.isSuddenDeath) {
+        sfxMystery();
+        openModal(`
+          <div style="font-size:3.2rem;">⚡</div>
+          <h3 style="color:var(--accent); font-size:1.9rem; margin:6px 0;">It's a Tie for 1st Place!</h3>
+          <p style="color:var(--text-muted); margin-bottom:16px;">${tied.map(x => `<strong style="color:#fff;">${x.t.mascot} ${esc(x.t.name)}</strong>`).join(' &amp; ')} are tied at <strong>${topScore} pts</strong>!<br/>Launch a lightning-fast <strong>Sudden Death</strong> orb wall?</p>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button id="launchSuddenBtn" type="button" class="btn btn-primary" style="padding:11px 22px; font-size:1rem;">⚡ Launch Sudden Death!</button>
+            <button id="skipToPodiumBtn" type="button" class="btn" style="padding:11px 22px; font-size:1rem;">🏆 Show Podium Now</button>
+          </div>
+        `);
+        $('launchSuddenBtn').addEventListener('click', () => {
+          closeModal();
+          state.isSuddenDeath = true; state.suddenDeathTeams = tied.map(x => x.i); state.currentTurn = state.suddenDeathTeams[0];
+          const pairCount = tied.length === 2 ? 2 : 3;
+          const deck = [];
+          for (let i = 0; i < pairCount; i++) {
+            const emo = ORB_EMOTIONS[i];
+            deck.push({ ...emo, pairKey: emo.id, label: `⚡ ${i+1}`, isMystery: false, cleared: false, revealed: false });
+            deck.push({ ...emo, pairKey: emo.id, label: `⚡ ${i+1}`, isMystery: false, cleared: false, revealed: false });
+          }
+          state.orbs = shuffle(deck); $('roundBadge').textContent = '⚡ Sudden Death';
+          renderScoreboard(); renderOrbs(); updateTurnBanner();
+          setToast('⚡ Sudden Death! First team to pull ahead wins!');
+        });
+        $('skipToPodiumBtn').addEventListener('click', () => showPodiumModal(heading));
+        return;
+      }
+      showPodiumModal(heading);
+    }
+
+    function showPodiumModal(heading = 'Final Podium') {
+      stopTimers(); sfxFanfare(); burstConfetti(140, true);
+      const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+      const first = sorted[0], second = sorted[1], third = sorted[2];
+      saveGameHistory(first, sorted);
+
+      const col = (t, cls, medal) => t ? `
+        <div class="podium-col">
+          <div class="podium-mascot">${t.mascot}</div>
+          <div class="podium-name">${esc(t.name)}</div>
+          <div class="podium-block ${cls}" style="background:${t.palette.bg}; color:${t.palette.text};">
+            <span style="font-size:1.35rem;">${medal}</span>
+            <span style="font-size:1.25rem; margin-top:4px;">${t.score}</span>
+          </div>
+        </div>
+      ` : '';
+
+      const others = sorted.slice(3).map((t, i) => `
+        <div style="display:flex;justify-content:space-between;padding:6px 12px;border-radius:10px;background:${t.palette.bg};color:${t.palette.text};font-weight:800;font-size:0.9rem;">
+          <span>#${i+4} ${t.mascot} ${esc(t.name)}</span><span>${t.score} pts</span>
+        </div>
+      `).join('');
+
+      openModal(`
+        <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);font-weight:800;">${esc(heading)}</div>
+        <h3 style="color:var(--accent); font-size:2rem; margin:4px 0;">🏆 ${esc(first.name)} Wins!</h3>
+        <div class="podium-wrap">${col(second,'podium-2','🥈')}${col(first,'podium-1','🥇')}${col(third,'podium-3','🥉')}</div>
+        ${others ? `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">${others}</div>` : ''}
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+          <button id="playAgainBtn" type="button" class="btn btn-primary" style="padding:11px 20px; font-size:1rem;">🔄 Play Again with Same Words</button>
+          <button id="editWordsBtn" type="button" class="btn" style="padding:11px 20px; font-size:1rem;">⚙ Edit Word List</button>
+        </div>
+      `);
+      $('playAgainBtn').addEventListener('click', () => {
+        closeModal(); state.isSuddenDeath = false;
+        state.teams.forEach(t => { t.score = 0; t.streak = 0; t.skipTurns = 0; t.extraTurns = 0; });
+        state.round = 1; state.currentTurn = 0; state.undoStack = []; $('undoBtn').disabled = true;
+        startGameTimer(); buildRoundOrbs();
+      });
+      $('editWordsBtn').addEventListener('click', () => { closeModal(); backToSetup(); });
+    }
+
+    function backToSetup() {
+      stopTimers(); state.isSuddenDeath = false;
+      gameScreen.classList.add('hidden'); setupScreen.classList.remove('hidden');
+      ['roundBadge','gameTimerBadge','turnTimerBadge','stormBtn','undoBtn','stopGameBtn'].forEach(id => $(id).classList.add('hidden'));
+    }
+
+    /* =====================================================================
+       15. EVENT WIRING & KEYBOARD SHORTCUTS
+       ===================================================================== */
+    $('themeSelect').addEventListener('change', e => applyTheme(e.target.value));
+    $('cloudSettingsBtn').addEventListener('click', openCloudSettingsModal);
+    document.querySelectorAll('#modeSelector .seg-btn').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; updateModeUI(); }));
+    wordsInput.addEventListener('input', updateItemCountBadge);
+    $('openVisualBuilderBtn').addEventListener('click', openVisualBuilder);
+
+    $('saveDeckBtn').addEventListener('click', () => {
+      const name = $('deckNameInput').value.trim();
+      if (!name) return alertModal('Enter a Deck Name', 'Please type a name for this word list before saving.');
+      saveDeckData(name, { mode: state.mode, text: wordsInput.value, visualItems: state.visualItems });
+      $('deckNameInput').value = '';
+    });
+    $('loadDeckBtn').addEventListener('click', () => {
+      const name = $('savedDecksSelect').value; if (!name) return;
+      const d = (state.cachedDecks || getLocalDecks())[name]; if (!d) return;
+      state.mode = d.mode || 'standard'; wordsInput.value = d.text || '';
+      if (Array.isArray(d.visualItems) && d.visualItems.length) state.visualItems = d.visualItems;
+      updateModeUI(); showToast(`Loaded "${name}"`);
+    });
+    $('deleteDeckBtn').addEventListener('click', () => {
+      const name = $('savedDecksSelect').value; if (!name) return;
+      deleteDeckData(name); showToast(`Deleted "${name}"`);
+    });
+    $('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ app: 'Inside Out Memory Match: Ultimate Edition', mode: state.mode, text: wordsInput.value, visualItems: state.visualItems }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'inside-out-deck.json'; a.click(); URL.revokeObjectURL(url);
+    });
+    $('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.mode) state.mode = data.mode;
+          if (typeof data.text === 'string') wordsInput.value = data.text;
+          if (Array.isArray(data.visualItems) && data.visualItems.length) state.visualItems = data.visualItems;
+          updateModeUI(); showToast('Deck imported successfully!');
+        } catch { alertModal('Import Error', 'That file is not a valid deck JSON file.'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+
+    $('decTeamBtn').addEventListener('click', () => { if (state.teamCount > 2) { state.teamCount--; renderTeamSetup(); } });
+    $('incTeamBtn').addEventListener('click', () => { if (state.teamCount < 6) { state.teamCount++; renderTeamSetup(); } });
+    $('gameTimerSelect').addEventListener('change', e => { $('customTimerWrap').style.display = e.target.value === 'custom' ? 'flex' : 'none'; });
+
+    $('soundBtn').addEventListener('click', () => { state.soundOn = !state.soundOn; $('soundIcon').textContent = state.soundOn ? '🔊' : '🔇'; });
+    $('ttsBtn').addEventListener('click', () => { state.autoTts = !state.autoTts; $('optAutoTts').checked = state.autoTts; $('ttsIcon').textContent = state.autoTts ? '🗣️' : '🤫'; });
+    $('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+    $('helpBtn').addEventListener('click', () => {
+      openModal(`
+        <h3 style="color:var(--accent); font-size:1.5rem; margin-bottom:12px;">⌨ Keyboard Shortcuts</h3>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;text-align:left;font-size:0.9rem;margin-bottom:18px;">
+          <span class="kbd">1 – 9</span><span>Quick-select memory orbs on the wall</span>
+          <span class="kbd">F</span><span>Toggle Fullscreen mode</span>
+          <span class="kbd">T</span><span>Cycle background themes</span>
+          <span class="kbd">M</span><span>Mute / Unmute sound effects</span>
+          <span class="kbd">U / Ctrl+Z</span><span>Undo last move</span>
+          <span class="kbd">S</span><span>Trigger Emotion Storm shuffle</span>
+          <span class="kbd">Space / Enter</span><span>Close modal or advance turn</span>
+          <span class="kbd">?</span><span>Show this help window</span>
+        </div>
+        <button id="helpOkBtn" type="button" class="btn btn-primary" style="padding:9px 26px;">Got It!</button>
+      `);
+      $('helpOkBtn').addEventListener('click', closeModal);
+    });
+
+    $('startGameBtn').addEventListener('click', () => {
+      if (state.mode === 'standard' && wordsInput.value.split('\n').map(s=>s.trim()).filter(Boolean).length < 1) return alertModal('Add Words First', 'Please enter at least 1 word, phrase, or sentence.');
+      if (state.mode === 'qa' && wordsInput.value.split('\n').map(s=>s.trim()).filter(s=>s.includes('|')).length < 2) return alertModal('Add Q ↔ A Pairs', 'Please enter at least 2 lines formatted as: Question | Answer');
+      if ((state.mode === 'img-text' || state.mode === 'img-only') && state.visualItems.length < 2) return alertModal('Add Visual Pairs', 'Please add at least 2 items in the Visual Pair Builder.');
+
+      const gSel = $('gameTimerSelect').value;
+      state.gameTimerTotal = gSel === 'custom' ? (Number($('customTimerInput').value) || 5) * 60 : Number(gSel);
+      state.turnTimerTotal = Number($('turnTimerSelect').value);
+      state.finaleMode = $('finaleModeSelect').value;
+      state.includeMystery = $('optMystery').checked;
+      state.autoStorm = $('optStorm').checked;
+      state.streakBonusPt = $('optStreakPt').checked;
+      state.streakGoAgain = $('optStreakTurn').checked;
+      state.autoTts = $('optAutoTts').checked;
+      state.showHotkeys = $('optHotkeys').checked;
+      $('ttsIcon').textContent = state.autoTts ? '🗣️' : '🤫';
+
+      const inputs = $('teamInputsGrid').querySelectorAll('input');
+      state.teams = [];
+      for (let i = 0; i < state.teamCount; i++) {
+        state.teams.push({ name: inputs[i]?.value.trim() || `Team ${i+1}`, mascot: state.teamMascots[i], palette: TEAM_PALETTES[i], score: 0, streak: 0, skipTurns: 0, extraTurns: 0 });
+      }
+      state.round = 1; state.currentTurn = 0; state.undoStack = []; state.wordQueue = []; state.isSuddenDeath = false; $('undoBtn').disabled = true;
+      setupScreen.classList.add('hidden'); gameScreen.classList.remove('hidden');
+      ['roundBadge','stormBtn','undoBtn','stopGameBtn'].forEach(id => $(id).classList.remove('hidden'));
+      startGameTimer(); buildRoundOrbs();
+    });
+
+    $('stormBtn').addEventListener('click', () => triggerEmotionStorm(false));
+    $('undoBtn').addEventListener('click', performUndo);
+    $('nextTurnBtn').addEventListener('click', () => { if (!state.lockBoard) { hideAnyOpenOrbs(); advanceTurn(); } });
+    $('freshWallBtn').addEventListener('click', () => { if (!state.lockBoard) { state.round++; buildRoundOrbs(); } });
+    $('backToSetupBtn').addEventListener('click', backToSetup);
+    $('stopGameBtn').addEventListener('click', () => handleEndGameOrTiebreaker('Game Stopped'));
+
+    window.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'f') { e.preventDefault(); toggleFullscreen(); }
+      else if (k === 't') { e.preventDefault(); applyTheme(THEME_ORDER[(THEME_ORDER.indexOf(state.theme) + 1) % THEME_ORDER.length]); }
+      else if (k === 'm') { e.preventDefault(); $('soundBtn').click(); }
+      else if (k === '?') { e.preventDefault(); $('helpBtn').click(); }
+      else if (k === 'u' || (k === 'z' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); if (!gameScreen.classList.contains('hidden')) performUndo(); }
+      else if (k === 's') { e.preventDefault(); if (!gameScreen.classList.contains('hidden') && modalOverlay.classList.contains('hidden')) triggerEmotionStorm(false); }
+      else if (k === ' ' || k === 'enter') {
+        if (!modalOverlay.classList.contains('hidden')) { const primary = modalCard.querySelector('.btn-primary:not(:disabled)'); if (primary) { e.preventDefault(); primary.click(); } }
+        else if (!gameScreen.classList.contains('hidden') && !state.lockBoard) { e.preventDefault(); advanceTurn(); }
+      } else if (k >= '1' && k <= '9') {
+        if (!gameScreen.classList.contains('hidden') && modalOverlay.classList.contains('hidden')) { const idx = Number(k) - 1; if (idx < state.orbs.length) handleOrbClick(idx); }
+      }
+    });
+
+    // Boot
+    applyTheme('headquarters');
+    wordsInput.value = SAMPLE_STANDARD.join('\n');
+    updateModeUI();
+    renderTeamSetup();
+    state.cachedDecks = getLocalDecks();
+    refreshDecksDropdown();
+    initFirebaseIfConfigured();
+  </script>
+</body>
+</html>
